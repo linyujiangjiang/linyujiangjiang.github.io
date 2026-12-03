@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>经络连线 · 手机版</title>
+<style>
+  :root {
+    --bg: #f4efe6;
+    --card: #fffdf8;
+    --ink: #3a3226;
+    --green: #4a8f5c;
+    --gold: #c9a227;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  }
+  header { flex: none; text-align: center; padding: 2px 0 8px; }
+  h1 { font-size: 20px; letter-spacing: 4px; }
+  .sub { font-size: 11px; color: #8a7d68; margin-top: 4px; line-height: 1.6; }
+  .stats { font-size: 12px; color: #6b5d49; margin-top: 5px; }
+  .stats b { color: var(--gold); font-size: 15px; }
+
+  #board {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+  }
+  .sec-title { font-size: 11px; color: #9a8c73; letter-spacing: 2px; text-align: center; margin-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .card {
+    height: 52px;
+    background: var(--card);
+    border: 2px solid #d8cdb8;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    letter-spacing: .5px;
+    position: relative;
+    z-index: 2;
+    box-shadow: 0 2px 6px rgba(90, 74, 50, .08);
+    transition: transform .1s ease, border-color .1s ease, background .2s ease, box-shadow .1s ease;
+  }
+  .sec[data-sec="0"] .card { border-color: #a9c3d8; }
+  .sec[data-sec="1"] .card { border-color: #e0c08e; }
+  .sec[data-sec="2"] .card { border-color: #a8cfa0; }
+  .card.selected { border-color: var(--ink) !important; box-shadow: 0 0 0 3px rgba(58, 50, 38, .22); }
+  .card.half { background: #f0f6ea; border-color: #b9cfb0 !important; color: #4a6b45; }
+  .card.half.selected { border-color: var(--ink) !important; }
+  .card.locked { background: #e6f0e2; border-color: var(--green) !important; color: #33603f; }
+  .card.done { background: #f6eed2; border-color: var(--gold) !important; color: #7a6413; }
+  .card.bad { animation: shake .42s ease; border-color: #d9534f !important; background: #f8e3e0; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  #svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(40, 34, 24, .45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    padding: 0 18px;
+  }
+  #overlay.show { display: flex; }
+  .panel {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 26px 22px;
+    text-align: center;
+    width: 100%;
+    max-width: 340px;
+  }
+  .panel h2 { font-size: 21px; letter-spacing: 3px; margin-bottom: 8px; }
+  .panel p { color: #7c6f58; font-size: 13px; line-height: 1.8; margin-bottom: 18px; }
+  .panel button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 15px;
+    letter-spacing: 1px;
+    margin: 0 5px;
+    font-family: inherit;
+  }
+  .btn-main { background: #5d8f6a; color: #fff; }
+  .btn-ghost { background: #efe8d8; color: var(--ink); }
+
+  @media (min-width: 520px) {
+    #board { max-width: 480px; width: 100%; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>经络连线</h1>
+  <div class="sub">按住一张卡拖到另一段上松手连线，或点两下连线<br>连对锁定，连满 4 条过关</div>
+  <div class="stats">失误 <b id="miss">0</b> 次</div>
+</header>
+
+<div id="board">
+  <div class="sec" data-sec="0"><div class="sec-title">手足 + 阴阳</div><div class="grid"></div></div>
+  <div class="sec" data-sec="1"><div class="sec-title">脏腑</div><div class="grid"></div></div>
+  <div class="sec" data-sec="2"><div class="sec-title">分布位置</div><div class="grid"></div></div>
+  <svg id="svg"></svg>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h2 id="ov-title">过关！</h2>
+    <p id="ov-text"></p>
+    <div>
+      <button class="btn-main" id="btn-next">换一组</button>
+      <button class="btn-ghost" id="btn-again">再练本组</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const MERIDIANS = [
+  { id: 1,  name: "手太阴肺经",   left: "手太阴", mid: "肺经",   right: "上肢内侧前缘" },
+  { id: 2,  name: "手阳明大肠经", left: "手阳明", mid: "大肠经", right: "上肢外侧前缘" },
+  { id: 3,  name: "足阳明胃经",   left: "足阳明", mid: "胃经",   right: "下肢外侧前缘" },
+  { id: 4,  name: "足太阴脾经",   left: "足太阴", mid: "脾经",   right: "下肢内侧前缘" },
+  { id: 5,  name: "手少阴心经",   left: "手少阴", mid: "心经",   right: "上肢内侧后缘" },
+  { id: 6,  name: "手太阳小肠经", left: "手太阳", mid: "小肠经", right: "上肢外侧后缘" },
+  { id: 7,  name: "足太阳膀胱经", left: "足太阳", mid: "膀胱经", right: "下肢外侧后缘" },
+  { id: 8,  name: "足少阴肾经",   left: "足少阴", mid: "肾经",   right: "下肢内侧后缘" },
+  { id: 9,  name: "手厥阴心包经", left: "手厥阴", mid: "心包经", right: "上肢内侧中线" },
+  { id: 10, name: "手少阳三焦经", left: "手少阳", mid: "三焦经", right: "上肢外侧中线" },
+  { id: 11, name: "足少阳胆经",   left: "足少阳", mid: "胆经",   right: "下肢外侧中线" },
+  { id: 12, name: "足厥阴肝经",   left: "足厥阴", mid: "肝经",   right: "下肢内侧中线" },
+];
+
+const ROUND = 4;
+
+let board, svg, missEl, overlay, ovText;
+let current = [];
+let cards = [];
+let selected = null;
+let miss = 0;
+
+// 拖拽状态
+let drag = null;
+let dragPath = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickMeridians() {
+  return shuffle(MERIDIANS).slice(0, ROUND);
+}
+
+function buildRound() {
+  buildRoundKeep(pickMeridians());
+}
+
+function buildRoundKeep(meridians) {
+  current = meridians;
+  cards = [];
+  selected = null;
+  miss = 0;
+  missEl.textContent = "0";
+
+  const grids = document.querySelectorAll(".grid");
+  grids.forEach((g) => {
+    g.querySelectorAll(".card").forEach((n) => n.remove());
+  });
+
+  const orders = [shuffle(current), shuffle(current), shuffle(current)];
+  orders[0].forEach((m) => cards.push(makeCard(m, 0, m.left, grids[0])));
+  orders[1].forEach((m) => cards.push(makeCard(m, 1, m.mid, grids[1])));
+  orders[2].forEach((m) => cards.push(makeCard(m, 2, m.right, grids[2])));
+
+  overlay.classList.remove("show");
+  redrawLines();
+}
+
+function makeCard(m, col, text, gridEl) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.textContent = text;
+  const card = { mid: m.id, col, text, el, locked: false, edges: { l: false, r: false } };
+  gridEl.appendChild(el);
+  return card;
+}
+
+function findCardEl(el) {
+  return cards.find((c) => c.el === el) || null;
+}
+
+function clearSelected() {
+  if (selected) selected.el.classList.remove("selected");
+  selected = null;
+}
+
+function canConnect(a, b) {
+  return Math.abs(a.col - b.col) === 1;
+}
+
+function onCardClick(card) {
+  if (card.locked) return;
+  if (selected === null) {
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  if (selected === card) {
+    selected = null;
+    card.el.classList.remove("selected");
+    return;
+  }
+  if (selected.col === card.col) {
+    selected.el.classList.remove("selected");
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  if (selected.col === 1 && (selected.edges.l || selected.edges.r) && !selected.locked) {
+    const wantCol = selected.edges.l ? 2 : 0;
+    if (card.col !== wantCol) {
+      selected.el.classList.remove("selected");
+      selected = card;
+      card.el.classList.add("selected");
+      return;
+    }
+  }
+  if (!canConnect(selected, card)) {
+    selected.el.classList.remove("selected");
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  tryConnect(selected, card);
+}
+
+function edgeBetween(a, b) {
+  if (a.col === 0 && b.col === 1) return [a, "r", b, "l"];
+  if (a.col === 1 && b.col === 0) return [b, "r", a, "l"];
+  if (a.col === 1 && b.col === 2) return [a, "r", b, "l"];
+  if (a.col === 2 && b.col === 1) return [b, "r", a, "l"];
+  return null;
+}
+
+function tryConnect(a, b) {
+  const [src, sKey, dst, dKey] = edgeBetween(a, b);
+  if (src.edges[sKey] || dst.edges[dKey]) {
+    clearSelected();
+    return;
+  }
+  clearSelected();
+  if (src.mid !== dst.mid) {
+    miss++;
+    missEl.textContent = String(miss);
+    flashBad(src, dst);
+    return;
+  }
+  src.edges[sKey] = true;
+  dst.edges[dKey] = true;
+  maybeLock(src);
+  maybeLock(dst);
+  redrawLines();
+  checkMeridianDone(src.mid);
+  autoChain(src, dst);
+}
+
+function maybeLock(card) {
+  if (card.col === 1) {
+    if (card.edges.l && card.edges.r) {
+      card.locked = true;
+      card.el.classList.remove("half");
+      card.el.classList.add("locked");
+    } else if (card.edges.l || card.edges.r) {
+      card.el.classList.add("half");
+    }
+  } else {
+    card.locked = true;
+    card.el.classList.add("locked");
+  }
+}
+
+function autoChain(src, dst) {
+  const midCard = src.col === 1 ? src : (dst.col === 1 ? dst : null);
+  if (midCard && !midCard.locked) {
+    selected = midCard;
+    midCard.el.classList.add("selected");
+  }
+}
+
+function checkMeridianDone(mid) {
+  const trio = cards.filter((c) => c.mid === mid);
+  const midCard = trio.find((c) => c.col === 1);
+  if (midCard.edges.l && midCard.edges.r) {
+    trio.forEach((c) => c.el.classList.add("done"));
+    if (cards.every((c) => c.locked)) {
+      win();
+    }
+  }
+}
+
+function win() {
+  ovText.innerHTML = "这组 " + ROUND + " 条经全部连对<br>失误 " + miss + " 次" + (miss === 0 ? "，零失误，漂亮！" : "");
+  overlay.classList.add("show");
+}
+
+// ---------- 画线 ----------
+
+function boardRect() {
+  return board.getBoundingClientRect();
+}
+
+function cardCenter(card) {
+  const b = boardRect();
+  const r = card.el.getBoundingClientRect();
+  return {
+    x: r.left - b.left + r.width / 2,
+    y: r.top - b.top + r.height / 2,
+  };
+}
+
+function linePath(a, b) {
+  const pa = cardCenter(a);
+  const pb = cardCenter(b);
+  const dx = Math.abs(pb.x - pa.x);
+  const bend = Math.max(50, dx * 0.45);
+  const mx = (pa.x + pb.x) / 2;
+  return `M ${pa.x} ${pa.y} C ${mx} ${pa.y}, ${mx} ${pb.y}, ${pb.x} ${pb.y}`;
+}
+
+function drawLine(a, b, color, width) {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", linePath(a, b));
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", color);
+  p.setAttribute("stroke-width", width || 4);
+  p.setAttribute("stroke-linecap", "round");
+  svg.appendChild(p);
+}
+
+function redrawLines() {
+  svg.innerHTML = "";
+  dragPath = null;
+  for (const c of cards) {
+    if (c.edges.r && c.col !== 2) {
+      const partner = cards.find((x) => x.col === c.col + 1 && x.mid === c.mid);
+      if (partner) drawLine(c, partner, "#4a8f5c", 4);
+    }
+  }
+}
+
+function flashBad(a, b) {
+  a.el.classList.add("bad");
+  b.el.classList.add("bad");
+  redrawLines();
+  drawLine(a, b, "#d9534f", 4);
+  setTimeout(() => {
+    a.el.classList.remove("bad");
+    b.el.classList.remove("bad");
+    redrawLines();
+  }, 600);
+}
+
+// ---------- 指针：拖拽 + 点选 ----------
+
+function onPointerDown(e) {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  const el = e.target.closest ? e.target.closest(".card") : null;
+  if (!el) {
+    clearSelected();
+    return;
+  }
+  const card = findCardEl(el);
+  if (!card || card.locked) return;
+  drag = { card, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId };
+  e.preventDefault();
+}
+
+function onPointerMove(e) {
+  if (!drag) return;
+  const dx = e.clientX - drag.sx;
+  const dy = e.clientY - drag.sy;
+  if (!drag.moved && Math.hypot(dx, dy) > 10) drag.moved = true;
+  if (drag.moved) {
+    e.preventDefault();
+    showDragLine(drag.card, e.clientX, e.clientY);
+  }
+}
+
+function showDragLine(card, clientX, clientY) {
+  if (dragPath && dragPath.parentNode !== svg) dragPath = null;
+  if (!dragPath) {
+    dragPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    dragPath.setAttribute("fill", "none");
+    dragPath.setAttribute("stroke", "#8a7d68");
+    dragPath.setAttribute("stroke-width", "4");
+    dragPath.setAttribute("stroke-linecap", "round");
+    dragPath.setAttribute("stroke-dasharray", "7 7");
+    svg.appendChild(dragPath);
+  }
+  const b = boardRect();
+  const p = cardCenter(card);
+  const x = clientX - b.left;
+  const y = clientY - b.top;
+  const mx = (p.x + x) / 2;
+  dragPath.setAttribute("d", `M ${p.x} ${p.y} C ${mx} ${p.y}, ${mx} ${y}, ${x} ${y}`);
+}
+
+function onPointerUp(e) {
+  if (!drag) return;
+  const d = drag;
+  drag = null;
+  if (dragPath) {
+    dragPath.remove();
+    dragPath = null;
+  }
+  if (d.moved) {
+    const targetEl = document.elementFromPoint(e.clientX, e.clientY);
+    const cardEl = targetEl && targetEl.closest ? targetEl.closest(".card") : null;
+    if (cardEl) {
+      const target = findCardEl(cardEl);
+      if (target && target !== d.card && !target.locked && canConnect(d.card, target)) {
+        tryConnect(d.card, target);
+        return;
+      }
+    }
+    clearSelected();
+  } else {
+    onCardClick(d.card);
+  }
+}
+
+// ---------- 启动 ----------
+
+board = document.getElementById("board");
+svg = document.getElementById("svg");
+missEl = document.getElementById("miss");
+overlay = document.getElementById("overlay");
+ovText = document.getElementById("ov-text");
+
+document.getElementById("btn-next").addEventListener("click", () => {
+  overlay.classList.remove("show");
+  buildRound();
+});
+document.getElementById("btn-again").addEventListener("click", () => {
+  overlay.classList.remove("show");
+  buildRoundKeep(current);
+});
+
+board.addEventListener("pointerdown", onPointerDown);
+window.addEventListener("pointermove", onPointerMove);
+window.addEventListener("pointerup", onPointerUp);
+window.addEventListener("pointercancel", () => {
+  drag = null;
+  if (dragPath) {
+    dragPath.remove();
+    dragPath = null;
+  }
+});
+window.addEventListener("resize", redrawLines);
+
+buildRound();
+</script>
+</body>
+</html>
