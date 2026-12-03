@@ -87,6 +87,9 @@
     border-color: #b9cfb0 !important;
     color: #4a6b45;
   }
+  .card.half.selected {
+    border-color: var(--ink) !important;
+  }
   .card.locked:hover { transform: none; box-shadow: 0 3px 8px rgba(90, 74, 50, .08); }
   .card.done {
     background: #f6eed2;
@@ -306,6 +309,17 @@ function onCardClick(card) {
     card.el.classList.add("selected");
     return;
   }
+  if (selected.col === 1 && (selected.edges.l || selected.edges.r) && !selected.locked) {
+    // 中列卡只连了一侧：点另一侧列才算连线，点同侧列或别的列就当换选，
+    // 免得自动接力选中后连错
+    const wantCol = selected.edges.l ? 2 : 0;
+    if (card.col !== wantCol) {
+      selected.el.classList.remove("selected");
+      selected = card;
+      card.el.classList.add("selected");
+      return;
+    }
+  }
   if (!canConnect(selected, card)) {
     // 左右直连：提醒一下，换选
     selected.el.classList.remove("selected");
@@ -347,6 +361,17 @@ function tryConnect(a, b) {
   maybeLock(dst);
   redrawLines();
   checkMeridianDone(src.mid);
+  autoChain(src, dst);
+}
+
+// 连上一段后，若中列卡另一侧还没连，自动帮它保持选中：
+// 玩家直接点另一侧的卡就能接着连，不用再点一次中间卡
+function autoChain(src, dst) {
+  const midCard = src.col === 1 ? src : (dst.col === 1 ? dst : null);
+  if (midCard && !midCard.locked) {
+    selected = midCard;
+    midCard.el.classList.add("selected");
+  }
 }
 
 // 左/右列卡只有一条线，连上就锁死；
