@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经络连线 · 十二经脉</title>
+<style>
+  :root {
+    --bg: #f4efe6;
+    --card: #fffdf8;
+    --ink: #3a3226;
+    --line: #4a8f5c;
+    --line-bad: #d9534f;
+    --gold: #c9a227;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 48px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  header { text-align: center; margin-bottom: 22px; }
+  h1 { font-size: 30px; letter-spacing: 4px; }
+  .sub { margin-top: 8px; font-size: 14px; color: #8a7d68; line-height: 1.7; }
+  .stats { margin-top: 12px; font-size: 15px; color: #6b5d49; }
+  .stats b { color: var(--gold); font-size: 18px; }
+
+  #board {
+    position: relative;
+    display: flex;
+    gap: 130px;
+    padding: 12px;
+  }
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 170px;
+  }
+  .col-head {
+    text-align: center;
+    font-size: 13px;
+    color: #9a8c73;
+    letter-spacing: 2px;
+    margin-bottom: -6px;
+  }
+  .card {
+    background: var(--card);
+    border: 2px solid #d8cdb8;
+    border-radius: 14px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 3px 8px rgba(90, 74, 50, .08);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .25s ease;
+    position: relative;
+  }
+  .col[data-col="0"] .card { border-color: #a9c3d8; }
+  .col[data-col="1"] .card { border-color: #e0c08e; }
+  .col[data-col="2"] .card { border-color: #a8cfa0; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 6px 14px rgba(90, 74, 50, .16); }
+  .card.selected {
+    border-color: var(--ink) !important;
+    transform: translateY(-3px);
+    box-shadow: 0 0 0 3px rgba(58, 50, 38, .18);
+  }
+  .card.locked {
+    background: #e6f0e2;
+    border-color: var(--line) !important;
+    cursor: default;
+    color: #33603f;
+  }
+  .card.locked:hover { transform: none; box-shadow: 0 3px 8px rgba(90, 74, 50, .08); }
+  .card.done {
+    background: #f6eed2;
+    border-color: var(--gold) !important;
+    color: #7a6413;
+    animation: pop .35s ease;
+  }
+  .card.bad { animation: shake .45s ease; border-color: var(--line-bad) !important; background: #f8e3e0; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  #svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  #overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(40, 34, 24, .45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  #overlay.show { display: flex; }
+  .panel {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 34px 44px;
+    text-align: center;
+    box-shadow: 0 14px 40px rgba(0,0,0,.3);
+  }
+  .panel h2 { font-size: 26px; letter-spacing: 3px; margin-bottom: 10px; }
+  .panel p { color: #7c6f58; margin-bottom: 22px; font-size: 15px; line-height: 1.8; }
+  .panel button {
+    border: none;
+    border-radius: 12px;
+    padding: 12px 26px;
+    font-size: 16px;
+    letter-spacing: 2px;
+    cursor: pointer;
+    margin: 0 8px;
+    font-family: inherit;
+  }
+  .btn-main { background: #5d8f6a; color: #fff; }
+  .btn-main:hover { background: #4d7c5a; }
+  .btn-ghost { background: #efe8d8; color: var(--ink); }
+  .btn-ghost:hover { background: #e5dcc6; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>经络连线</h1>
+  <div class="sub">
+    一条经脉 = 三段：手足阴阳 · 脏腑 · 分布位置<br>
+    点相邻两列的两张卡片连线（左 ↔ 中、中 ↔ 右），连对锁定，连满 4 条过关
+  </div>
+  <div class="stats">失误 <b id="miss">0</b> 次</div>
+</header>
+
+<div id="board">
+  <div class="col" data-col="0">
+    <div class="col-head">手足 + 阴阳</div>
+  </div>
+  <div class="col" data-col="1">
+    <div class="col-head">脏腑</div>
+  </div>
+  <div class="col" data-col="2">
+    <div class="col-head">分布位置</div>
+  </div>
+  <svg id="svg"></svg>
+</div>
+
+<div id="overlay">
+  <div class="panel">
+    <h2 id="ov-title">过关！</h2>
+    <p id="ov-text"></p>
+    <div>
+      <button class="btn-main" id="btn-next">换一组</button>
+      <button class="btn-ghost" id="btn-again">再练本组</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const MERIDIANS = [
+  { id: 1,  name: "手太阴肺经",   left: "手太阴", mid: "肺经",   right: "上肢内侧前缘" },
+  { id: 2,  name: "手阳明大肠经", left: "手阳明", mid: "大肠经", right: "上肢外侧前缘" },
+  { id: 3,  name: "足阳明胃经",   left: "足阳明", mid: "胃经",   right: "下肢外侧前缘" },
+  { id: 4,  name: "足太阴脾经",   left: "足太阴", mid: "脾经",   right: "下肢内侧前缘" },
+  { id: 5,  name: "手少阴心经",   left: "手少阴", mid: "心经",   right: "上肢内侧后缘" },
+  { id: 6,  name: "手太阳小肠经", left: "手太阳", mid: "小肠经", right: "上肢外侧后缘" },
+  { id: 7,  name: "足太阳膀胱经", left: "足太阳", mid: "膀胱经", right: "下肢外侧后缘" },
+  { id: 8,  name: "足少阴肾经",   left: "足少阴", mid: "肾经",   right: "下肢内侧后缘" },
+  { id: 9,  name: "手厥阴心包经", left: "手厥阴", mid: "心包经", right: "上肢内侧中线" },
+  { id: 10, name: "手少阳三焦经", left: "手少阳", mid: "三焦经", right: "上肢外侧中线" },
+  { id: 11, name: "足少阳胆经",   left: "足少阳", mid: "胆经",   right: "下肢外侧中线" },
+  { id: 12, name: "足厥阴肝经",   left: "足厥阴", mid: "肝经",   right: "下肢内侧中线" },
+];
+
+const ROUND = 4; // 每局几条经
+
+let board, svg, missEl, overlay, ovText;
+let current = [];      // 本局的经脉
+let cards = [];        // 所有卡片 {mid, col, text, el, locked, edges:{l,r}}
+let selected = null;   // 当前选中的卡片
+let miss = 0;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickMeridians() {
+  return shuffle(MERIDIANS).slice(0, ROUND);
+}
+
+function buildRound() {
+  buildRoundKeep(pickMeridians());
+}
+
+function makeCard(m, col, text, colEl) {
+  const el = document.createElement("div");
+  el.className = "card";
+  el.textContent = text;
+  const card = { mid: m.id, col, text, el, locked: false, edges: { l: false, r: false } };
+  el.addEventListener("click", () => onCardClick(card));
+  colEl.appendChild(el);
+  return card;
+}
+
+function colName(col) {
+  return col === 0 ? "left" : col === 1 ? "mid" : "right";
+}
+
+function cardSides(card) {
+  // 左列卡只有右边可连，右列卡只有左边可连，中列卡两侧都可连
+  if (card.col === 0) return ["r"];
+  if (card.col === 2) return ["l"];
+  return ["l", "r"];
+}
+
+function canConnect(a, b) {
+  // 相邻列（左↔中、中↔右）才能连；左右直连不允许
+  const d = Math.abs(a.col - b.col);
+  return d === 1;
+}
+
+function onCardClick(card) {
+  if (card.locked) return;
+  if (selected === null) {
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  if (selected === card) {
+    selected = null;
+    card.el.classList.remove("selected");
+    return;
+  }
+  if (selected.col === card.col) {
+    selected.el.classList.remove("selected");
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  if (!canConnect(selected, card)) {
+    // 左右直连：提醒一下，换选
+    selected.el.classList.remove("selected");
+    selected = card;
+    card.el.classList.add("selected");
+    return;
+  }
+  tryConnect(selected, card);
+}
+
+function edgeBetween(a, b) {
+  // 返回两张卡之间的边：左-中 是 (左卡.r / 中卡.l)，中-右 是 (中卡.r / 右卡.l)
+  if (a.col === 0 && b.col === 1) return [a, "r", b, "l"];
+  if (a.col === 1 && b.col === 0) return [b, "r", a, "l"];
+  if (a.col === 1 && b.col === 2) return [a, "r", b, "l"];
+  if (a.col === 2 && b.col === 1) return [b, "r", a, "l"];
+  return null;
+}
+
+function tryConnect(a, b) {
+  const [src, sKey, dst, dKey] = edgeBetween(a, b);
+  // 这一侧已经被正确的线占住了
+  if (src.edges[sKey] || dst.edges[dKey]) {
+    clearSelected();
+    return;
+  }
+  clearSelected();
+  if (src.mid !== dst.mid) {
+    // 连错：红闪，计一次失误，线不保留
+    miss++;
+    missEl.textContent = String(miss);
+    flashBad(src, dst);
+    return;
+  }
+  // 连对：锁定这一侧
+  src.edges[sKey] = true;
+  dst.edges[dKey] = true;
+  src.el.classList.add("locked");
+  dst.el.classList.add("locked");
+  src.locked = true;
+  dst.locked = true;
+  redrawLines();
+  checkMeridianDone(src.mid);
+}
+
+function clearSelected() {
+  if (selected) selected.el.classList.remove("selected");
+  selected = null;
+}
+
+function flashBad(a, b) {
+  a.el.classList.add("bad");
+  b.el.classList.add("bad");
+  drawTempLine(a, b);
+  setTimeout(() => {
+    a.el.classList.remove("bad");
+    b.el.classList.remove("bad");
+    redrawLines();
+  }, 600);
+}
+
+function checkMeridianDone(mid) {
+  const trio = cards.filter((c) => c.mid === mid);
+  const m = MERIDIANS.find((x) => x.id === mid);
+  const midCard = trio.find((c) => c.col === 1);
+  if (midCard.edges.l && midCard.edges.r) {
+    trio.forEach((c) => c.el.classList.add("done"));
+    if (cards.every((c) => c.mid !== mid || (c.col === 1 ? (c.edges.l && c.edges.r) : (c.edges.l || c.edges.r)))) {
+      // 这一条完成了；检查是否全部完成
+      if (cards.every((c) => c.locked)) {
+        win();
+      }
+    }
+  }
+}
+
+function win() {
+  ovText.innerHTML = "这组 " + ROUND + " 条经全部连对<br>失误 " + miss + " 次" + (miss === 0 ? "，零失误，漂亮！" : "");
+  overlay.classList.add("show");
+}
+
+/* ---------- 画线 ---------- */
+
+function cardCenter(card) {
+  const boardRect = board.getBoundingClientRect();
+  const r = card.el.getBoundingClientRect();
+  return {
+    x: r.left - boardRect.left + r.width / 2,
+    y: r.top - boardRect.top + r.height / 2,
+  };
+}
+
+function linePath(a, b) {
+  const pa = cardCenter(a);
+  const pb = cardCenter(b);
+  const dx = Math.abs(pb.x - pa.x);
+  const bend = Math.max(50, dx * 0.45);
+  const mx = (pa.x + pb.x) / 2;
+  return `M ${pa.x} ${pa.y} C ${mx} ${pa.y}, ${mx} ${pb.y}, ${pb.x} ${pb.y}`;
+}
+
+function drawLine(a, b, color, width) {
+  const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  p.setAttribute("d", linePath(a, b));
+  p.setAttribute("fill", "none");
+  p.setAttribute("stroke", color);
+  p.setAttribute("stroke-width", width || 4);
+  p.setAttribute("stroke-linecap", "round");
+  svg.appendChild(p);
+}
+
+function redrawLines() {
+  svg.innerHTML = "";
+  // 已连对的边
+  for (const c of cards) {
+    if (c.edges.r && c.col !== 2) {
+      const partner = cards.find((x) => x.col === c.col + 1 && x.mid === c.mid);
+      if (partner) drawLine(c, partner, "#4a8f5c", 4);
+    }
+  }
+}
+
+let tempTimer = null;
+function drawTempLine(a, b) {
+  clearTimeout(tempTimer);
+  redrawLines();
+  drawLine(a, b, "#d9534f", 4);
+}
+
+function onResize() {
+  redrawLines();
+}
+
+/* ---------- 启动 ---------- */
+
+board = document.getElementById("board");
+svg = document.getElementById("svg");
+missEl = document.getElementById("miss");
+overlay = document.getElementById("overlay");
+ovText = document.getElementById("ov-text");
+
+document.getElementById("btn-next").addEventListener("click", () => {
+  overlay.classList.remove("show");
+  buildRound();
+});
+document.getElementById("btn-again").addEventListener("click", () => {
+  overlay.classList.remove("show");
+  // 同组重练：重新洗牌
+  const keep = current;
+  buildRoundKeep(keep);
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".card")) clearSelected();
+});
+window.addEventListener("resize", onResize);
+
+function buildRoundKeep(meridians) {
+  // 用指定的经脉集合开局：三列各放一段、列内乱序
+  current = meridians;
+  cards = [];
+  selected = null;
+  miss = 0;
+  missEl.textContent = "0";
+  const cols = document.querySelectorAll(".col");
+  cols.forEach((c) => {
+    c.querySelectorAll(".card").forEach((n) => n.remove());
+  });
+  const leftOrder = shuffle(current);
+  const midOrder = shuffle(current);
+  const rightOrder = shuffle(current);
+  leftOrder.forEach((m) => cards.push(makeCard(m, 0, m.left, cols[0])));
+  midOrder.forEach((m) => cards.push(makeCard(m, 1, m.mid, cols[1])));
+  rightOrder.forEach((m) => cards.push(makeCard(m, 2, m.right, cols[2])));
+  overlay.classList.remove("show");
+  redrawLines();
+}
+
+buildRound();
+</script>
+</body>
+</html>
