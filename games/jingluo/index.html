@@ -82,6 +82,11 @@
     cursor: default;
     color: #33603f;
   }
+  .card.half {
+    background: #f0f6ea;
+    border-color: #b9cfb0 !important;
+    color: #4a6b45;
+  }
   .card.locked:hover { transform: none; box-shadow: 0 3px 8px rgba(90, 74, 50, .08); }
   .card.done {
     background: #f6eed2;
@@ -335,15 +340,30 @@ function tryConnect(a, b) {
     flashBad(src, dst);
     return;
   }
-  // 连对：锁定这一侧
+  // 连对：记录这一侧，按列决定锁定
   src.edges[sKey] = true;
   dst.edges[dKey] = true;
-  src.el.classList.add("locked");
-  dst.el.classList.add("locked");
-  src.locked = true;
-  dst.locked = true;
+  maybeLock(src);
+  maybeLock(dst);
   redrawLines();
   checkMeridianDone(src.mid);
+}
+
+// 左/右列卡只有一条线，连上就锁死；
+// 中列卡要连左右两条线，必须两条都连对才锁死，否则点不了第二段
+function maybeLock(card) {
+  if (card.col === 1) {
+    if (card.edges.l && card.edges.r) {
+      card.locked = true;
+      card.el.classList.remove("half");
+      card.el.classList.add("locked");
+    } else if (card.edges.l || card.edges.r) {
+      card.el.classList.add("half");
+    }
+  } else {
+    card.locked = true;
+    card.el.classList.add("locked");
+  }
 }
 
 function clearSelected() {
