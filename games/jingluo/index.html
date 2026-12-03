@@ -65,6 +65,7 @@
     box-shadow: 0 3px 8px rgba(90, 74, 50, .08);
     transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease, background .25s ease;
     position: relative;
+    z-index: 2;
   }
   .col[data-col="0"] .card { border-color: #a9c3d8; }
   .col[data-col="1"] .card { border-color: #e0c08e; }
@@ -108,7 +109,7 @@
     width: 100%;
     height: 100%;
     pointer-events: none;
-    z-index: 5;
+    z-index: 0;
   }
 
   #overlay {
@@ -144,6 +145,37 @@
   .btn-main:hover { background: #4d7c5a; }
   .btn-ghost { background: #efe8d8; color: var(--ink); }
   .btn-ghost:hover { background: #e5dcc6; }
+
+  /* ---------- 手机 / 窄屏：三段竖排 ---------- */
+  @media (max-width: 640px) {
+    body { padding: 18px 12px 40px; }
+    h1 { font-size: 24px; letter-spacing: 3px; }
+    .sub { font-size: 13px; margin-top: 6px; }
+    #board {
+      flex-direction: column;
+      gap: 64px;
+      padding: 6px 0;
+      width: 100%;
+      max-width: 430px;
+    }
+    .col { width: 100%; gap: 12px; }
+    .col .card { width: 80%; height: 54px; font-size: 17px; border-radius: 12px; }
+    /* 三段各靠一边，连线拉开成斜线，不会叠成一条 */
+    .col[data-col="0"] .card { align-self: flex-start; }
+    .col[data-col="1"] .card { align-self: center; }
+    .col[data-col="2"] .card { align-self: flex-end; }
+    .col[data-col="0"] .col-head { text-align: left; padding-left: 6%; }
+    .col[data-col="2"] .col-head { text-align: right; padding-right: 6%; }
+    .panel { padding: 24px 20px; margin: 0 16px; }
+    .panel h2 { font-size: 22px; }
+    .panel button { padding: 11px 18px; font-size: 15px; margin: 0 5px; }
+  }
+
+  /* 触屏没有 hover，去掉悬停上浮，避免点完卡片“粘”住 */
+  @media (hover: none) {
+    .card:hover { transform: none; box-shadow: 0 3px 8px rgba(90, 74, 50, .08); }
+    .card.locked:hover { transform: none; box-shadow: 0 3px 8px rgba(90, 74, 50, .08); }
+  }
 </style>
 </head>
 <body>
