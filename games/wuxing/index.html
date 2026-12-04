@@ -57,6 +57,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .side{background:var(--paper);border:1px solid var(--line);box-shadow:3px 3px 0 #000;padding:8px 6px;
   display:flex;flex-direction:column;align-items:center;gap:6px}
 .side .who{font-size:11px;color:var(--dim);letter-spacing:1px;display:flex;gap:5px;align-items:center}
+.side .en-tip{font-size:9px;color:#6b6154;letter-spacing:1px}
 .side .wxbadge{font-size:10px;padding:0 4px;border:1px solid}
 .side img{width:80px;height:80px}
 .slots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
@@ -72,6 +73,14 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .bars{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 .bar{display:flex;flex-direction:column;gap:4px}
 .bar .head{font-size:10px;color:var(--dim);text-align:center;letter-spacing:1px;padding-bottom:2px;border-bottom:1px dashed #3a322a}
+.foe{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  background:#1a1611;border:1px solid #3a322a;padding:4px 3px 5px;margin-bottom:2px;min-height:88px}
+.foe img{width:28px;height:28px}
+.foe .fn{font-size:11px;font-weight:700;line-height:1.15}
+.foe .ft{font-size:8px;color:#8a7d6b;letter-spacing:1px}
+.foe .fh{font-size:8px;color:#c9bda6;line-height:1.35;text-align:center}
+.foe .q{font-size:20px;color:#5e554a;line-height:1;font-weight:700}
+.foe.done{border-color:#6a563e;background:#241d17}
 .cell{background:var(--paper);border:1px solid var(--line);position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:3px 0 5px;cursor:pointer;box-shadow:1px 1px 0 #000;transition:.08s}
@@ -137,6 +146,8 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
     <div class="help">
       <h2>怎么玩</h2>
       <p><b>一轮定胜负。</b>五条栏各挑一件，凑成一套；每件定一个用法——<span class="k">战</span> 或 <span class="f">辅</span>。点「开战」，两边同时亮牌，五栏对位结算。</p>
+      <p><b>对面只亮一件。</b>五件里只有一件是明牌，其余四件是「？」，各带一句五行提示：<span class="k">它生明牌</span> / <span class="k">明牌生它</span> / <span class="k">它克明牌</span> / <span class="k">它是明牌的所胜、所不胜</span>。四句推完，对面五件就齐了——这是你要算的。</p>
+      <p>「<b>所胜</b>」是它克的那个，「<b>所不胜</b>」是克它的那个。比如明牌是土：土的所胜是水（土克水），土的所不胜是木（木克土）。</p>
       <p><b>战对 战</b>：比五行，我克它这栏赢，它克我输，不相干算和。<br>
          <b>战对 辅</b>：赢（对面没接）。<br>
          <b>辅对 战</b>：输（这栏白送）。<br>
@@ -160,7 +171,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
       <div class="side">
         <div class="who" id="enWho">敌 · 青 <span class="wxbadge" id="enWx">木</span></div>
         <img id="enImg" src="art/gen/char-木.png" alt="">
-        <div class="slots" id="enSlots"></div>
+        <div class="en-tip">一明四暗 · 看提示推</div>
       </div>
       <div class="side">
         <div class="who">我 · 青 <span class="wxbadge" style="color:#4abe78;border-color:#2f6b46">木</span></div>
@@ -224,11 +235,11 @@ const WUXING = {};
 BAR_DATA.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
 
 const LEVELS = [
-  {title:'一关 · 黄', who:'黄', wx:'土', diff:0, mode:'random'},
-  {title:'二关 · 赤', who:'赤', wx:'火', diff:0, mode:'random'},
-  {title:'三关 · 白', who:'白', wx:'金', diff:1, mode:'mix'},
-  {title:'四关 · 玄', who:'玄', wx:'水', diff:1, mode:'mix'},
-  {title:'五关 · 青', who:'青', wx:'木', diff:2, mode:'smart'},
+  {title:'一关 · 黄', who:'黄', wx:'土', diff:0, mode:'random', hintMode:0},
+  {title:'二关 · 赤', who:'赤', wx:'火', diff:0, mode:'random', hintMode:0},
+  {title:'三关 · 白', who:'白', wx:'金', diff:1, mode:'mix', hintMode:1},
+  {title:'四关 · 玄', who:'玄', wx:'水', diff:1, mode:'mix', hintMode:1},
+  {title:'五关 · 青', who:'青', wx:'木', diff:2, mode:'smart', hintMode:1},
 ];
 
 /* ================= 状态 ================= */
@@ -301,18 +312,34 @@ function startLevel(i){
   document.getElementById('enImg').src = `art/gen/char-${L.wx}.png`;
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
+  S.enemy = aiPick();
   go('game');
   renderGame();
 }
 
 function renderGame(){
-  const L = LEVELS[S.level];
   const barsEl = document.getElementById('bars');
   if(S.phase === 'pick'){
     barsEl.classList.toggle('dim', S.diff>=2);
-    barsEl.innerHTML = BAR_DATA.map((bar, bi)=>`
-      <div class="bar">
+    barsEl.innerHTML = BAR_DATA.map((bar, bi)=>{
+      const foe = S.enemy[bi] || null;
+      let foeHtml = '';
+      if(foe && foe.reveal){
+        foeHtml = `<div class="foe done">
+          <img src="art/gen/icon-${bar.shape}-${foe.wx}.png" alt="">
+          <div class="fn">${nameHtml(foe.char, foe.wx)}<span style="color:#8a8275;font-size:10px">${bar.suf}</span></div>
+          <div class="ft">${foe.kind==='zhan'?'战':'辅'}</div>
+        </div>`;
+      } else if(foe){
+        foeHtml = `<div class="foe">
+          <div class="q">?</div>
+          <div class="fh">${foe.hint}</div>
+          <div class="ft">${foe.kind==='zhan'?'战':'辅'}</div>
+        </div>`;
+      }
+      return `<div class="bar">
         <div class="head">${bar.name}</div>
+        ${foeHtml}
         ${bar.chars.map(c=>{
           const wx = WUXING[c];
           const sel = S.mine[bi] && S.mine[bi].char === c;
@@ -322,7 +349,8 @@ function renderGame(){
             ${sel?`<span class="flag ${S.mine[bi].kind==='fu'?'f':''}">${S.mine[bi].kind==='zhan'?'战':'辅'}</span>`:''}
           </div>`;
         }).join('')}
-      </div>`).join('');
+      </div>`;
+    }).join('');
     barsEl.querySelectorAll('.cell').forEach(el=>{
       el.onclick = ()=>pickSlot(+el.dataset.bi, el.dataset.char);
     });
@@ -334,7 +362,6 @@ function renderGame(){
     return `<div class="slot filled"><img src="art/gen/icon-${b.shape}-${s.wx}.png" alt="">
       <span class="sx ${s.kind==='fu'?'f':'z'}">${s.kind==='zhan'?'战':'辅'}</span></div>`;
   }).join('');
-  document.getElementById('enSlots').innerHTML = BAR_DATA.map(()=>`<div class="slot q">?</div>`).join('');
 
   const n = S.mine.filter(Boolean).length;
   const goBtn = document.getElementById('go');
@@ -356,26 +383,49 @@ function pickSlot(bi, ch){
 }
 
 /* ================= AI 配装 ================= */
+// 关系提示：secret 是被藏起来的那个，known 是明牌
+function makeHint(secret, known, knownName, mode){
+  if(SHENG[secret] === known) return `它生${knownName}`;
+  if(SHENG[known] === secret) return `${knownName}生它`;
+  if(KE[secret] === known)   return mode ? `它是${knownName}的所不胜` : `它克${knownName}`;
+  if(KE[known] === secret)   return mode ? `它是${knownName}的所胜`   : `${knownName}克它`;
+  return '同属明牌';
+}
+
+function shuffle(a){
+  const r = a.slice();
+  for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; }
+  return r;
+}
+
 function aiPick(){
   const L = LEVELS[S.level];
-  return BAR_DATA.map((bar)=>{
-    let ch;
-    if(L.mode==='random'){
-      ch = bar.chars[Math.floor(Math.random()*5)];
-    } else if(L.mode==='mix'){
-      // 40% 挑克玩家器主（木）的字：土
-      const counter = bar.chars[2]; // 土列
-      ch = Math.random()<0.4 ? counter : bar.chars[Math.floor(Math.random()*5)];
-    } else {
-      // smart：一半克制、一半随机；辅器比例高
-      const counter = bar.chars[2];
-      ch = Math.random()<0.5 ? counter : bar.chars[Math.floor(Math.random()*5)];
-    }
-    const wx = WUXING[ch];
+  const revealIdx = Math.floor(Math.random()*BAR_DATA.length);
+
+  // 明牌：这一栏随机挑一个字
+  const knownChar = BAR_DATA[revealIdx].chars[Math.floor(Math.random()*5)];
+  const knownWx = WUXING[knownChar];
+  const knownName = knownChar + BAR_DATA[revealIdx].suf;
+
+  // 其余 4 栏：把剩下 4 个五行随机分下去（保证五件各一属）
+  const rest = shuffle(WX.filter(w=>w!==knownWx));
+
+  const items = [];
+  let k = 0;
+  for(let bi=0; bi<BAR_DATA.length; bi++){
+    let ch, wx;
+    if(bi === revealIdx){ ch = knownChar; wx = knownWx; }
+    else { wx = rest[k++]; ch = BAR_DATA[bi].chars[WX.indexOf(wx)]; }
     let kind = 'zhan';
     if(L.mode!=='random' && Math.random()<0.45) kind = 'fu';
-    return {char:ch, wx, kind};
+    items.push({char:ch, wx, kind, reveal: bi===revealIdx, hint:''});
+  }
+
+  items.forEach(it=>{
+    if(it.reveal) return;
+    it.hint = makeHint(it.wx, knownWx, knownName, L.hintMode);
   });
+  return items;
 }
 
 /* ================= 结算 ================= */
@@ -391,7 +441,6 @@ function judge(me, it){
 function settle(){
   if(S.phase !== 'pick') return;
   S.phase = 'result';
-  S.enemy = aiPick();
   const rows = BAR_DATA.map((b,i)=>({
     bar:b.name, me:S.mine[i], it:S.enemy[i],
     res: judge(S.mine[i], S.enemy[i]), save:null
@@ -462,7 +511,15 @@ function renderResult(){
   } else if(loses > wins){
     const lost = rows.filter(r=>r.res==='lose');
     const ex = lost[0];
-    why.innerHTML = `${ex? `<b>${ex.it.char}</b>（${ex.it.wx}）把你这一栏的 ${ex.me.char}（${ex.me.wx}）克掉了。<br>` : ''}五行表再看一眼：${ex? `${ex.it.wx}克${ex.me.wx}。` : ''}`;
+    let reason = '';
+    if(ex){
+      if(ex.me.kind === 'fu'){
+        reason = `你这栏出的 <b>${ex.me.char}</b> 是辅，对面出的是战——辅碰上战，白送一栏。`;
+      } else {
+        reason = `<b>${ex.it.char}</b>（${ex.it.wx}）克你的 ${ex.me.char}（${ex.me.wx}）—— ${ex.it.wx}克${ex.me.wx}。`;
+      }
+    }
+    why.innerHTML = reason;
   } else {
     why.innerHTML = '平了。再来一次，把战/辅的位置重新摆摆。';
   }
