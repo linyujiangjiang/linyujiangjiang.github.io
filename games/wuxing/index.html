@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>五行 · 器战</title>
+<style>
+:root{
+  --paper:#211c18; --paper2:#2a241f; --line:#4a3f34;
+  --txt:#e8ddc8; --dim:#8a7d6b; --gold:#ffd88a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{
+  background:#14110e;
+  background-image:linear-gradient(#1b1714 1px,transparent 1px),linear-gradient(90deg,#1b1714 1px,transparent 1px);
+  background-size:8px 8px;
+  color:var(--txt);
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+  display:flex;justify-content:center;
+}
+#app{width:100%;max-width:560px;min-height:100vh;position:relative}
+img{image-rendering:pixelated;image-rendering:crisp-edges}
+.screen{display:none;flex-direction:column;min-height:100vh;padding:12px 12px 18px}
+.screen.show{display:flex}
+
+/* ---------- 首页 ---------- */
+.home-top{margin-top:8vh;text-align:center}
+.home-top h1{font-size:34px;letter-spacing:8px;margin:0 0 6px;font-weight:800;
+  color:#f0e2c4;text-shadow:0 3px 0 #000,0 0 18px #a07a42}
+.home-top .sub{font-size:12px;color:var(--dim);letter-spacing:4px}
+.home-card{margin:26px auto 0;width:100%;max-width:300px;display:flex;flex-direction:column;gap:10px}
+.btn{padding:13px 0;font-size:15px;font-weight:700;letter-spacing:3px;font-family:inherit;
+  background:#3d2a1c;color:var(--gold);border:1px solid #a07a42;box-shadow:4px 4px 0 #000;cursor:pointer;text-align:center}
+.btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.btn.ghost{background:#241d17;color:#a99a83;border-color:#4a3f34;box-shadow:3px 3px 0 #000}
+.home-prog{text-align:center;font-size:11px;color:#6b6154;margin-top:18px;letter-spacing:1px}
+
+/* ---------- 说明 ---------- */
+.help{margin-top:4vh;line-height:1.9;font-size:13px;color:#c9bda6}
+.help h2{font-size:15px;letter-spacing:3px;color:#f0e2c4;border-bottom:1px dashed #4a3f34;padding-bottom:8px}
+.help p{margin:10px 0}
+.help b{color:#ffd88a}
+.help .k{color:#8fe3a8}
+.help .f{color:#7fd0ff}
+
+/* ---------- 对局 ---------- */
+.top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.top h2{font-size:16px;margin:0;letter-spacing:2px}
+.top .lv{font-size:11px;color:var(--gold);border:1px solid #6a4a22;padding:1px 6px}
+.top .sp{flex:1}
+.top .hintbtn{font-size:11px;padding:3px 8px;background:var(--paper);color:var(--dim);
+  border:1px solid var(--line);box-shadow:2px 2px 0 #000;cursor:pointer;font-family:inherit}
+.top .hintbtn.on{background:#3a2f24;color:var(--txt);border-color:#8a6f4a}
+
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.side{background:var(--paper);border:1px solid var(--line);box-shadow:3px 3px 0 #000;padding:8px 6px;
+  display:flex;flex-direction:column;align-items:center;gap:6px}
+.side .who{font-size:11px;color:var(--dim);letter-spacing:1px;display:flex;gap:5px;align-items:center}
+.side .wxbadge{font-size:10px;padding:0 4px;border:1px solid}
+.side img{width:80px;height:80px}
+.slots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
+.slot{width:33px;height:40px;background:#0f0d0b;border:1px solid #3a322a;position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center}
+.slot img{width:23px;height:23px}
+.slot .sx{font-size:8px;line-height:1;color:#8a7d6b}
+.slot .sx.z{color:#ffb35c}
+.slot .sx.f{color:#7fd0ff}
+.slot.filled{border-color:#6a563e;background:#241d17}
+.slot.q{color:#5e554a;font-size:15px;align-items:center}
+
+.bars{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.bar{display:flex;flex-direction:column;gap:4px}
+.bar .head{font-size:10px;color:var(--dim);text-align:center;letter-spacing:1px;padding-bottom:2px;border-bottom:1px dashed #3a322a}
+.cell{background:var(--paper);border:1px solid var(--line);position:relative;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:3px 0 5px;cursor:pointer;box-shadow:1px 1px 0 #000;transition:.08s}
+.cell img{width:27px;height:27px}
+.cell .nm{font-size:11px;font-weight:700;letter-spacing:1px;line-height:1.2}
+.cell::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c);opacity:.85}
+.cell.on{border-color:#ffcf7a;box-shadow:0 0 0 2px #ffcf7a inset}
+.cell .flag{position:absolute;top:1px;right:1px;font-size:9px;padding:0 3px;line-height:12px;
+  background:#3a2a18;color:#ffb35c;border:1px solid #6a4a22}
+.cell .flag.f{background:#14262e;color:#7fd0ff;border-color:#2c4a5a}
+.cell:active{transform:translate(1px,1px)}
+.dim .cell .nm{color:#7a7266 !important}
+
+.dock{margin-top:auto;padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.hint{font-size:12px;color:#9b8d78;text-align:center;min-height:18px;letter-spacing:1px}
+#go{padding:13px 0;font-size:16px;font-weight:700;letter-spacing:4px;font-family:inherit;
+  background:#3d2a1c;color:var(--gold);border:1px solid #a07a42;box-shadow:4px 4px 0 #000;cursor:pointer}
+#go:disabled{background:#231d17;color:#5e554a;border-color:#3a322a;box-shadow:2px 2px 0 #000;cursor:default}
+#go:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+
+/* ---------- 结算 ---------- */
+.rhead{text-align:center;margin:4vh 0 14px}
+.rhead h2{font-size:20px;letter-spacing:6px;margin:0 0 4px}
+.rhead h2.win{color:#8fe3a8;text-shadow:0 0 16px #2f6b46}
+.rhead h2.lose{color:#ff9a8a;text-shadow:0 0 16px #6b2f28}
+.rhead .s{font-size:12px;color:var(--dim);letter-spacing:2px}
+.rlist{display:flex;flex-direction:column;gap:6px}
+.rrow{display:flex;align-items:center;gap:6px;background:var(--paper);border:1px solid var(--line);padding:6px 7px;
+  opacity:0;transform:translateY(6px);animation:rin .18s forwards}
+@keyframes rin{to{opacity:1;transform:none}}
+.rrow .rc{flex:1;display:flex;align-items:center;gap:4px;min-width:0}
+.rrow .rc img{width:26px;height:26px}
+.rrow .rc .n{font-size:12px;font-weight:700;white-space:nowrap}
+.rrow .rc .t{font-size:9px;color:#8a7d6b;white-space:nowrap}
+.rrow .vs{font-size:10px;color:#6b6154;flex:none}
+.rrow .badge{width:32px;text-align:center;font-size:11px;font-weight:700;border:1px solid;flex:none}
+.rrow.win .badge{color:#8fe3a8;border-color:#2f6b46;background:#142a1c}
+.rrow.lose .badge{color:#ff9a8a;border-color:#6b2f28;background:#2a1412}
+.rrow.draw .badge{color:#cfc0a0;border-color:#4a3f34;background:#241d17}
+.rrow .save{font-size:9px;color:#7fd0ff;white-space:nowrap}
+.rfoot{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:8px}
+.rfoot .why{font-size:11px;color:#8a7d6b;text-align:center;line-height:1.7;min-height:34px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 首页 -->
+  <div class="screen show" id="screen-home">
+    <div class="home-top">
+      <h1>五行器战</h1>
+      <div class="sub">一 局 一 轮 · 生 克 之 间</div>
+    </div>
+    <div class="home-card">
+      <div class="btn" id="btnStart">开始</div>
+      <div class="btn ghost" id="btnHelp">怎么玩</div>
+    </div>
+    <div class="home-prog" id="homeProg"></div>
+  </div>
+
+  <!-- 说明 -->
+  <div class="screen" id="screen-help">
+    <div class="help">
+      <h2>怎么玩</h2>
+      <p><b>一轮定胜负。</b>五条栏各挑一件，凑成一套；每件定一个用法——<span class="k">战</span> 或 <span class="f">辅</span>。点「开战」，两边同时亮牌，五栏对位结算。</p>
+      <p><b>战对 战</b>：比五行，我克它这栏赢，它克我输，不相干算和。<br>
+         <b>战对 辅</b>：赢（对面没接）。<br>
+         <b>辅对 战</b>：输（这栏白送）。<br>
+         <b>辅对 辅</b>：和。</p>
+      <p><b>辅器能救场。</b>哪一栏判输了，只要你身上有件辅器的五行正好<span class="f">生</span>那一栏的装备，就救回来，这栏改判和。</p>
+      <p>开蒙期名字带色，一眼看得出五行；往后名字会灰掉，只剩字形——看到「呻」得自己想起是水。</p>
+      <div class="btn ghost" id="btnHelpBack" style="margin-top:24px">返回</div>
+    </div>
+  </div>
+
+  <!-- 对局 -->
+  <div class="screen" id="screen-game">
+    <div class="top">
+      <h2>五行 · 器战</h2>
+      <div class="lv" id="lvTag">一关</div>
+      <div class="sp"></div>
+      <button class="hintbtn" id="btnHint">开蒙</button>
+    </div>
+
+    <div class="board">
+      <div class="side">
+        <div class="who" id="enWho">敌 · 青 <span class="wxbadge" id="enWx">木</span></div>
+        <img id="enImg" src="art/gen/char-木.png" alt="">
+        <div class="slots" id="enSlots"></div>
+      </div>
+      <div class="side">
+        <div class="who">我 · 青 <span class="wxbadge" style="color:#4abe78;border-color:#2f6b46">木</span></div>
+        <img src="art/gen/char-木.png" alt="">
+        <div class="slots" id="mySlots"></div>
+      </div>
+    </div>
+
+    <div class="bars" id="bars"></div>
+
+    <div class="dock">
+      <div class="hint" id="hint">五条栏各挑一件，凑齐一套</div>
+      <button id="go" disabled>开 战</button>
+    </div>
+  </div>
+
+  <!-- 结算 -->
+  <div class="screen" id="screen-result">
+    <div class="rhead">
+      <h2 id="rTitle">胜</h2>
+      <div class="s" id="rSub"></div>
+    </div>
+    <div class="rlist" id="rList"></div>
+    <div class="rfoot">
+      <div class="why" id="rWhy"></div>
+      <button class="btn" id="btnNext">下一关</button>
+      <button class="btn ghost" id="btnHome2">回首页</button>
+    </div>
+  </div>
+
+  <!-- 通关 -->
+  <div class="screen" id="screen-clear">
+    <div class="home-top" style="margin-top:12vh">
+      <h1 style="font-size:28px">通 关</h1>
+      <div class="sub">五行这张表，你认过一遍了</div>
+    </div>
+    <div class="home-card" style="margin-top:34px">
+      <div class="btn" id="btnReplay">再打一遍</div>
+      <div class="btn ghost" id="btnClean">回首页</div>
+    </div>
+    <div class="home-prog" id="clearProg"></div>
+  </div>
+
+</div>
+
+<script>
+/* ================= 数据 ================= */
+const WX = ['木','火','土','金','水'];
+const KE   = {木:'土',火:'金',土:'水',金:'木',水:'火'};
+const SHENG= {木:'火',火:'土',土:'金',金:'水',水:'木'};
+const COLOR={木:'#4abe78',火:'#e24e3e',土:'#e2b240',金:'#d6e2e8',水:'#9fb0dd'};
+
+const BAR_DATA = [
+  {name:'五色', shape:'sword', suf:'剑', chars:['青','赤','黄','白','黑']},
+  {name:'五味', shape:'gourd', suf:'葫', chars:['酸','苦','甘','辛','咸']},
+  {name:'五音', shape:'bell',  suf:'钟', chars:['角','徵','宫','商','羽']},
+  {name:'五声', shape:'rattle',suf:'铃', chars:['呼','笑','歌','哭','呻']},
+  {name:'五志', shape:'wick',  suf:'灯', chars:['怒','喜','思','悲','恐']},
+];
+const WUXING = {};
+BAR_DATA.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
+
+const LEVELS = [
+  {title:'一关 · 黄', who:'黄', wx:'土', diff:0, mode:'random'},
+  {title:'二关 · 赤', who:'赤', wx:'火', diff:0, mode:'random'},
+  {title:'三关 · 白', who:'白', wx:'金', diff:1, mode:'mix'},
+  {title:'四关 · 玄', who:'玄', wx:'水', diff:1, mode:'mix'},
+  {title:'五关 · 青', who:'青', wx:'木', diff:2, mode:'smart'},
+];
+
+/* ================= 状态 ================= */
+const S = {
+  screen:'home',
+  level:0,          // 0-based
+  phase:'pick',
+  mine:[null,null,null,null,null],
+  enemy:[],
+  rows:[],
+  diff:0,
+  lastWin:false,
+};
+
+/* ================= 屏幕 ================= */
+function go(name){
+  S.screen = name;
+  document.querySelectorAll('.screen').forEach(el=>el.classList.remove('show'));
+  document.getElementById('screen-'+name).classList.add('show');
+  if(name==='home') renderHome();
+}
+
+/* ================= 存储 ================= */
+function loadProg(){
+  try{ return +(localStorage.getItem('wx.progress') || 0); }catch(e){ return 0; }
+}
+function saveProg(v){ try{ localStorage.setItem('wx.progress', String(v)); }catch(e){} }
+
+function renderHome(){
+  const p = loadProg();
+  const el = document.getElementById('homeProg');
+  el.textContent = p > 0 ? `已通 ${p} 关` : '五脏五色五味，从认字开始';
+  document.getElementById('btnStart').textContent = p > 0 && p < 5 ? `继续（第 ${p+1} 关）` : '开始';
+}
+
+/* ================= 音效（WebAudio 简易） ================= */
+let AC = null;
+function sfx(kind){
+  try{
+    if(!AC) AC = new (window.AudioContext||window.webkitAudioContext)();
+    const t = AC.currentTime;
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.connect(g); g.connect(AC.destination);
+    g.gain.value = 0.0001;
+    const set=(f,d)=>o.frequency.setValueAtTime(f,t+d);
+    if(kind==='pick'){ set(520,0); g.gain.linearRampToValueAtTime(0.05,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.08); o.start(t); o.stop(t+0.09); }
+    else if(kind==='win'){ set(523,0); set(659,0.07); set(784,0.14); g.gain.linearRampToValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.3); o.start(t); o.stop(t+0.32); }
+    else if(kind==='lose'){ set(392,0); set(311,0.09); set(233,0.18); g.gain.linearRampToValueAtTime(0.06,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.34); o.start(t); o.stop(t+0.36); }
+    else if(kind==='draw'){ set(440,0); set(440,0.06); g.gain.linearRampToValueAtTime(0.04,t); g.gain.exponentialRampToValueAtTime(0.0001,t+0.15); o.start(t); o.stop(t+0.16); }
+  }catch(e){}
+}
+
+/* ================= 名字渲染 ================= */
+function nameHtml(c, wx){
+  if(S.diff >= 2) return `<span style="color:#8a8275">${c}</span>`;
+  return `<span style="color:${COLOR[wx]}">${c}</span>`;
+}
+
+/* ================= 对局渲染 ================= */
+function startLevel(i){
+  S.level = i;
+  S.phase = 'pick';
+  S.mine = [null,null,null,null,null];
+  S.enemy = [];
+  S.rows = [];
+  const L = LEVELS[i];
+  S.diff = L.diff;
+  document.getElementById('lvTag').textContent = L.title;
+  document.getElementById('enWho').innerHTML = `敌 · ${L.who} <span class="wxbadge" style="color:${COLOR[L.wx]};border-color:#4a3f34">${L.wx}</span>`;
+  document.getElementById('enImg').src = `art/gen/char-${L.wx}.png`;
+  document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
+  document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
+  go('game');
+  renderGame();
+}
+
+function renderGame(){
+  const L = LEVELS[S.level];
+  const barsEl = document.getElementById('bars');
+  if(S.phase === 'pick'){
+    barsEl.classList.toggle('dim', S.diff>=2);
+    barsEl.innerHTML = BAR_DATA.map((bar, bi)=>`
+      <div class="bar">
+        <div class="head">${bar.name}</div>
+        ${bar.chars.map(c=>{
+          const wx = WUXING[c];
+          const sel = S.mine[bi] && S.mine[bi].char === c;
+          return `<div class="cell ${sel?'on':''}" data-bi="${bi}" data-char="${c}" style="--c:${COLOR[wx]}">
+            <img src="art/gen/icon-${bar.shape}-${wx}.png" alt="">
+            <div class="nm">${nameHtml(c,wx)}<span style="color:#8a8275;font-size:10px">${bar.suf}</span></div>
+            ${sel?`<span class="flag ${S.mine[bi].kind==='fu'?'f':''}">${S.mine[bi].kind==='zhan'?'战':'辅'}</span>`:''}
+          </div>`;
+        }).join('')}
+      </div>`).join('');
+    barsEl.querySelectorAll('.cell').forEach(el=>{
+      el.onclick = ()=>pickSlot(+el.dataset.bi, el.dataset.char);
+    });
+  }
+
+  document.getElementById('mySlots').innerHTML = BAR_DATA.map((b,i)=>{
+    const s = S.mine[i];
+    if(!s) return `<div class="slot q">?</div>`;
+    return `<div class="slot filled"><img src="art/gen/icon-${b.shape}-${s.wx}.png" alt="">
+      <span class="sx ${s.kind==='fu'?'f':'z'}">${s.kind==='zhan'?'战':'辅'}</span></div>`;
+  }).join('');
+  document.getElementById('enSlots').innerHTML = BAR_DATA.map(()=>`<div class="slot q">?</div>`).join('');
+
+  const n = S.mine.filter(Boolean).length;
+  const goBtn = document.getElementById('go');
+  goBtn.disabled = n < 5;
+  goBtn.textContent = '开 战';
+  document.getElementById('hint').textContent = n < 5 ? `还差 ${5-n} 栏` : '点已选的卡切换 战 / 辅';
+}
+
+function pickSlot(bi, ch){
+  if(S.phase !== 'pick') return;
+  const cur = S.mine[bi];
+  if(cur && cur.char === ch){
+    cur.kind = cur.kind==='zhan' ? 'fu' : 'zhan';
+  } else {
+    S.mine[bi] = {char:ch, wx:WUXING[ch], kind:'zhan'};
+  }
+  sfx('pick');
+  renderGame();
+}
+
+/* ================= AI 配装 ================= */
+function aiPick(){
+  const L = LEVELS[S.level];
+  return BAR_DATA.map((bar)=>{
+    let ch;
+    if(L.mode==='random'){
+      ch = bar.chars[Math.floor(Math.random()*5)];
+    } else if(L.mode==='mix'){
+      // 40% 挑克玩家器主（木）的字：土
+      const counter = bar.chars[2]; // 土列
+      ch = Math.random()<0.4 ? counter : bar.chars[Math.floor(Math.random()*5)];
+    } else {
+      // smart：一半克制、一半随机；辅器比例高
+      const counter = bar.chars[2];
+      ch = Math.random()<0.5 ? counter : bar.chars[Math.floor(Math.random()*5)];
+    }
+    const wx = WUXING[ch];
+    let kind = 'zhan';
+    if(L.mode!=='random' && Math.random()<0.45) kind = 'fu';
+    return {char:ch, wx, kind};
+  });
+}
+
+/* ================= 结算 ================= */
+function judge(me, it){
+  if(me.kind==='fu' && it.kind==='fu') return 'draw';
+  if(me.kind==='fu' && it.kind==='zhan') return 'lose';
+  if(me.kind==='zhan' && it.kind==='fu') return 'win';
+  if(KE[me.wx] === it.wx) return 'win';
+  if(KE[it.wx] === me.wx) return 'lose';
+  return 'draw';
+}
+
+function settle(){
+  if(S.phase !== 'pick') return;
+  S.phase = 'result';
+  S.enemy = aiPick();
+  const rows = BAR_DATA.map((b,i)=>({
+    bar:b.name, me:S.mine[i], it:S.enemy[i],
+    res: judge(S.mine[i], S.enemy[i]), save:null
+  }));
+
+  // 辅器救场
+  const used = rows.map(()=>false);
+  rows.forEach(r=>{
+    if(r.res !== 'lose') return;
+    let hit = -1;
+    rows.forEach((h,j)=>{
+      if(hit>=0 || j===rows.indexOf(r) || used[j]) return;
+      if(h.me.kind!=='fu') return;
+      if(SHENG[h.me.wx] === r.me.wx){ hit = j; }
+    });
+    if(hit >= 0){
+      used[hit] = true;
+      r.res = 'draw';
+      r.save = rows[hit].me.char;
+    }
+  });
+
+  S.rows = rows;
+  go('result');
+  renderResult();
+}
+
+function renderResult(){
+  const rows = S.rows;
+  const wins = rows.filter(r=>r.res==='win').length;
+  const loses = rows.filter(r=>r.res==='lose').length;
+  const draws = rows.filter(r=>r.res==='draw').length;
+  const win = wins > loses;
+
+  const title = document.getElementById('rTitle');
+  title.textContent = win ? '胜' : loses > wins ? '负' : '和';
+  title.className = win ? 'win' : 'lose';
+  document.getElementById('rSub').textContent = `胜 ${wins} · 负 ${loses} · 和 ${draws}`;
+
+  const list = document.getElementById('rList');
+  list.innerHTML = '';
+  rows.forEach((r,i)=>{
+    const b = BAR_DATA[i];
+    const row = document.createElement('div');
+    row.className = 'rrow ' + r.res;
+    row.style.animationDelay = (i*0.12)+'s';
+    row.innerHTML = `
+      <div class="rc">
+        <img src="art/gen/icon-${b.shape}-${r.me.wx}.png" alt="">
+        <span class="n">${nameHtml(r.me.char,r.me.wx)}${b.suf}</span>
+        <span class="t">${r.me.kind==='zhan'?'战':'辅'}</span>
+        ${r.save?`<span class="save" title="${r.save}${WUXING[r.save]}生${r.me.wx}">←${r.save}救</span>`:''}
+      </div>
+      <div class="vs">对</div>
+      <div class="rc">
+        <img src="art/gen/icon-${b.shape}-${r.it.wx}.png" alt="">
+        <span class="n">${nameHtml(r.it.char,r.it.wx)}${b.suf}</span>
+        <span class="t">${r.it.kind==='zhan'?'战':'辅'}</span>
+      </div>
+      <div class="badge">${r.res==='win'?'胜':r.res==='lose'?'负':'和'}</div>`;
+    list.appendChild(row);
+    setTimeout(()=>sfx(r.res==='win'?'win':r.res==='lose'?'lose':'draw'), i*120);
+  });
+
+  const why = document.getElementById('rWhy');
+  if(win){
+    why.innerHTML = `这一局合上了。<br>${LEVELS[S.level].diff>=1?'名字灰了以后，还认得出吗？':'再看一眼五行表，下一步它就要灰了。'}`;
+  } else if(loses > wins){
+    const lost = rows.filter(r=>r.res==='lose');
+    const ex = lost[0];
+    why.innerHTML = `${ex? `<b>${ex.it.char}</b>（${ex.it.wx}）把你这一栏的 ${ex.me.char}（${ex.me.wx}）克掉了。<br>` : ''}五行表再看一眼：${ex? `${ex.it.wx}克${ex.me.wx}。` : ''}`;
+  } else {
+    why.innerHTML = '平了。再来一次，把战/辅的位置重新摆摆。';
+  }
+
+  const next = document.getElementById('btnNext');
+  next.textContent = win ? (S.level>=LEVELS.length-1 ? '通 关' : '下一关') : '重来这关';
+  next.onclick = ()=>{
+    if(win){ S.lastWin = true; }
+    if(win && S.level >= LEVELS.length-1){
+      saveProg(5);
+      go('clear');
+      document.getElementById('clearProg').textContent = '五关都过了。想再认一遍就再来。';
+    } else if(win){
+      saveProg(Math.max(loadProg(), S.level+1));
+      startLevel(S.level+1);
+    } else {
+      startLevel(S.level);
+    }
+  };
+  document.getElementById('btnHome2').onclick = ()=> go('home');
+}
+
+/* ================= 交互绑定 ================= */
+document.getElementById('btnStart').onclick = ()=>{
+  const p = loadProg();
+  startLevel(p >= LEVELS.length ? 0 : p);
+};
+document.getElementById('btnHelp').onclick = ()=> go('help');
+document.getElementById('btnHelpBack').onclick = ()=> go('home');
+document.getElementById('btnReplay').onclick = ()=> startLevel(0);
+document.getElementById('btnClean').onclick = ()=> go('home');
+document.getElementById('go').onclick = ()=>{ if(S.phase==='pick') settle(); };
+document.getElementById('btnHint').onclick = ()=>{
+  S.diff = (S.diff + 1) % 3;
+  document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
+  document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
+  renderGame();
+};
+
+go('home');
+</script>
+</body>
+</html>
