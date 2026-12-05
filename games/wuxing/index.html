@@ -135,6 +135,41 @@ img{image-rendering:auto}
 .cell:active{transform:translateY(1px)}
 .dim .cell .nm{color:#7a7266 !important}
 
+/* ---------- 竞技场 ---------- */
+.arena{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:12px}
+.fighter{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fighter img{width:104px;height:104px;border-radius:8px;object-fit:cover;border:1px solid #6a5232;
+  box-shadow:0 0 0 3px rgba(0,0,0,.55),0 0 28px rgba(0,0,0,.9),0 0 0 4px rgba(232,196,124,.08)}
+.fighter .fname{font-size:11px;color:#b7a78c;letter-spacing:2px}
+.vs{font-family:"STKaiti","KaiTi",serif;font-size:20px;color:var(--gold-dim);letter-spacing:2px;
+  text-shadow:0 0 20px rgba(232,196,124,.35)}
+
+/* ---------- 手牌（五行栏） ---------- */
+.hand{display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.hand .row{display:grid;grid-template-columns:34px 1fr;gap:6px;align-items:center}
+.hand .rname{font-size:11px;color:#9a8a70;letter-spacing:2px;text-align:center;line-height:1.15;
+  writing-mode:vertical-rl;padding:6px 0}
+.hand .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.opt{position:relative;background:linear-gradient(180deg,rgba(42,34,25,.96),rgba(23,19,14,.98));
+  border:1px solid #3f3427;border-radius:3px;padding:7px 0 6px;display:flex;flex-direction:column;
+  align-items:center;gap:4px;cursor:pointer;transition:.12s;box-shadow:inset 0 1px 0 rgba(255,220,160,.05)}
+.opt:hover{border-color:#6a563e}
+.opt img{width:40px;height:40px;object-fit:contain}
+.opt .onm{font-size:10px;font-weight:700;letter-spacing:1px;line-height:1.1;white-space:nowrap}
+.opt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--c);opacity:.7;border-radius:0 0 3px 3px}
+.opt.on{border-color:var(--gold);background:linear-gradient(180deg,rgba(58,44,28,.97),rgba(34,26,18,.99));
+  box-shadow:0 0 0 1px var(--gold),0 0 18px rgba(232,196,124,.28),inset 0 0 14px rgba(232,196,124,.08)}
+.opt .fl{position:absolute;top:-7px;right:-4px;font-size:9px;font-weight:700;padding:1px 4px;border-radius:2px;
+  background:#3a2a18;color:#ffb35c;border:1px solid #6a4a22;line-height:1.2}
+.opt .fl.f{background:#14262e;color:#7fd0ff;border-color:#2c4a5a}
+.dim .opt .onm{color:#7a7266 !important}
+
+/* ---------- 敌方情报 ---------- */
+.intel{display:flex;flex-direction:column;gap:3px;background:rgba(16,13,10,.66);border:1px solid #332b20;
+  border-radius:3px;padding:9px 11px;margin-bottom:9px;font-size:11px;color:#a09578;line-height:1.7}
+.intel b{color:var(--gold);font-weight:600}
+.intel .ih{font-size:10px;color:#6b6154;letter-spacing:3px;margin-bottom:2px}
+
 .dock{margin-top:auto;padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .hint{font-size:12px;color:#9b8d78;text-align:center;min-height:18px;letter-spacing:1px}
 #go{padding:14px 0;font-size:17px;font-weight:600;letter-spacing:7px;font-family:inherit;border-radius:2px;
@@ -203,6 +238,19 @@ img{image-rendering:auto}
   #app{padding:0}
   .screen{padding:10px 8px 14px}
   .home-top h1{font-size:34px;letter-spacing:9px}
+  .arena{gap:6px;margin-bottom:10px}
+  .fighter img{width:80px;height:80px}
+  .fighter .fname{font-size:10px}
+  .vs{font-size:17px}
+  .hand{gap:6px}
+  .hand .row{grid-template-columns:28px 1fr;gap:4px}
+  .hand .rname{font-size:10px;letter-spacing:0}
+  .hand .opts{gap:3px}
+  .opt{padding:6px 0 5px;gap:3px}
+  .opt img{width:30px;height:30px}
+  .opt .onm{font-size:9px;letter-spacing:0}
+  .opt .fl{font-size:8px;padding:0 3px}
+  .intel{font-size:10px;padding:7px 9px}
   .side{padding:9px 4px 7px;gap:5px}
   .side img{width:64px;height:64px}
   .side .who{font-size:10px}
@@ -292,20 +340,21 @@ img{image-rendering:auto}
       <button class="hintbtn" id="btnHint">开蒙</button>
     </div>
 
-    <div class="board">
-      <div class="side">
-        <div class="who" id="enWho">敌</div>
+    <div class="arena">
+      <div class="fighter">
         <img id="enImg" src="art/portrait-木.png" alt="">
-        <div class="en-tip">一明四暗 · 看提示推</div>
+        <div class="fname" id="enWho">敌</div>
       </div>
-      <div class="side">
-        <div class="who">我</div>
-        <img src="art/portrait-木.png" alt="">
-        <div class="slots" id="mySlots"></div>
+      <div class="vs">对</div>
+      <div class="fighter">
+        <img id="meImg" src="art/portrait-木.png" alt="">
+        <div class="fname">我</div>
       </div>
     </div>
 
-    <div class="bars" id="bars"></div>
+    <div class="hand" id="hand"></div>
+
+    <div class="intel" id="intel"></div>
 
     <div class="dock">
       <div class="hint" id="hint">五条栏各挑一件，凑齐一套</div>
@@ -530,50 +579,47 @@ function renderPreview(){
 }
 
 function renderGame(){
-  const barsEl = document.getElementById('bars');
-  if(S.phase === 'pick'){
-    barsEl.classList.toggle('dim', S.diff>=2);
-    barsEl.innerHTML = S.bars.map((bar, bi)=>{
-      const foe = S.enemy[bi] || null;
-      let foeHtml = '';
-      if(foe && foe.reveal){
-        foeHtml = `<div class="foe done">
-          <img src="art/gen/icon-${bar.shape}-${foe.wx}.png" alt="">
-          <div class="fn">${nameHtml(foe.char, foe.wx)}<span style="color:#8a8275;font-size:10px">${bar.suf}</span></div>
-          <div class="ft">${foe.kind==='zhan'?'战':'辅'}</div>
-        </div>`;
-      } else if(foe){
-        foeHtml = `<div class="foe">
-          <div class="q">?</div>
-          <div class="fh">${foe.hint}</div>
-          <div class="ft">${foe.kind==='zhan'?'战':'辅'}</div>
-        </div>`;
-      }
-      return `<div class="bar">
-        <div class="head">${bar.name}</div>
-        ${foeHtml}
-        ${bar.chars.map(c=>{
-          const wx = WUXING[c];
-          const sel = S.mine[bi] && S.mine[bi].char === c;
-          return `<div class="cell ${sel?'on':''}" data-bi="${bi}" data-char="${c}" style="--c:${COLOR[wx]}">
-            <img src="art/gen/icon-${bar.shape}-${wx}.png" alt="">
-            <div class="nm">${nameHtml(c,wx)}<span style="color:#8a8275;font-size:10px">${bar.suf}</span></div>
-            ${sel?`<span class="flag ${S.mine[bi].kind==='fu'?'f':''}">${S.mine[bi].kind==='zhan'?'战':'辅'}</span>`:''}
-          </div>`;
-        }).join('')}
-      </div>`;
-    }).join('');
-    barsEl.querySelectorAll('.cell').forEach(el=>{
-      el.onclick = ()=>pickSlot(+el.dataset.bi, el.dataset.char);
-    });
-  }
+  const L = S.practice ? S.tmpLevel : LEVELS[S.level];
+  document.getElementById('enWho').textContent = '敌 · ' + L.who;
+  document.getElementById('enImg').src = `art/portrait-${WHO_IMG[L.who] || '木'}.png`;
+  document.getElementById('meImg').src = 'art/portrait-木.png';
 
-  document.getElementById('mySlots').innerHTML = S.bars.map((b,i)=>{
-    const s = S.mine[i];
-    if(!s) return `<div class="slot q">?</div>`;
-    return `<div class="slot filled"><img src="art/gen/icon-${b.shape}-${s.wx}.png" alt="">
-      <span class="sx ${s.kind==='fu'?'f':'z'}">${s.kind==='zhan'?'战':'辅'}</span></div>`;
+  // 手牌：五栏，每栏一行五选一
+  const hand = document.getElementById('hand');
+  hand.classList.toggle('dim', S.diff>=2);
+  hand.innerHTML = S.bars.map((bar, bi)=>{
+    const sel = S.mine[bi];
+    return `<div class="row">
+      <div class="rname">${bar.name}</div>
+      <div class="opts">${bar.chars.map(c=>{
+        const wx = WUXING[c];
+        const on = sel && sel.char === c;
+        return `<div class="opt ${on?'on':''}" data-bi="${bi}" data-char="${c}" style="--c:${COLOR[wx]}">
+          <img src="art/gen/icon-${bar.shape}-${wx}.png" alt="">
+          <span class="onm">${nameHtml(c,wx)}${bar.suf}</span>
+          ${on?`<b class="fl ${sel.kind==='fu'?'f':''}">${sel.kind==='zhan'?'战':'辅'}</b>`:''}
+        </div>`;
+      }).join('')}</div>
+    </div>`;
   }).join('');
+  hand.querySelectorAll('.opt').forEach(el=>{
+    el.onclick = ()=> pickSlot(+el.dataset.bi, el.dataset.char);
+  });
+
+  // 敌方情报
+  const rel = S.enemy.findIndex(e=>e.reveal);
+  const intel = document.getElementById('intel');
+  if(rel >= 0){
+    const kb = S.bars[rel];
+    const ke = S.enemy[rel];
+    let html = '<div class="ih">敌 阵 · 一 明 四 暗</div>';
+    html += `<div>明牌 <b>${nameHtml(ke.char, ke.wx)}${kb.suf}</b> <span style="color:#6b6154">（${ke.kind==='zhan'?'战':'辅'}）</span></div>`;
+    S.bars.forEach((b,i)=>{
+      if(i === rel) return;
+      html += `<div>${b.name} · ${S.enemy[i].hint} <span style="color:#6b6154">（${S.enemy[i].kind==='zhan'?'战':'辅'}）</span></div>`;
+    });
+    intel.innerHTML = html;
+  }
 
   const n = S.mine.filter(Boolean).length;
   const goBtn = document.getElementById('go');
