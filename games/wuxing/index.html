@@ -114,6 +114,13 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .pv-c{background:var(--paper);border:1px solid #3a322a;padding:9px 0;text-align:center;font-size:15px;font-weight:700;box-shadow:1px 1px 0 #000}
 .pv-note{text-align:center;font-size:11px;color:#6b6154;letter-spacing:1px;margin-bottom:14px}
 
+/* ---------- 五行表 ---------- */
+.tbl{display:flex;flex-direction:column;gap:5px;margin:16px 0 14px}
+.trow{display:grid;grid-template-columns:50px repeat(5,1fr);gap:4px;align-items:center;
+  background:var(--paper);border:1px solid #3a322a;padding:6px 4px;box-shadow:1px 1px 0 #000}
+.trow .tn{font-size:10px;color:#8a7d6b;text-align:center;letter-spacing:1px}
+.trow .tc{font-size:14px;font-weight:700;text-align:center}
+
 /* ---------- 结算 ---------- */
 .rhead{text-align:center;margin:4vh 0 14px}
 .rhead h2{font-size:20px;letter-spacing:6px;margin:0 0 4px}
@@ -172,9 +179,20 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
     </div>
     <div class="home-card">
       <div class="btn" id="btnStart">开始</div>
+      <div class="btn ghost" id="btnTable">五行表</div>
       <div class="btn ghost" id="btnHelp">怎么玩</div>
     </div>
     <div class="home-prog" id="homeProg"></div>
+  </div>
+
+  <!-- 五行表 -->
+  <div class="screen" id="screen-table">
+    <div class="pv-head">
+      <h2>五行表</h2>
+      <div class="pv-sub">十四行字，认全了没有</div>
+    </div>
+    <div class="tbl" id="tbl"></div>
+    <div class="btn ghost" id="tblBack">返 回</div>
   </div>
 
   <!-- 说明 -->
@@ -329,6 +347,14 @@ function loadProg(){
   try{ return +(localStorage.getItem('wx.progress') || 0); }catch(e){ return 0; }
 }
 function saveProg(v){ try{ localStorage.setItem('wx.progress', String(v)); }catch(e){} }
+
+function renderTable(){
+  document.getElementById('tbl').innerHTML = BAR_POOL.map(b=>
+    '<div class="trow"><span class="tn">' + b.name + '</span>' +
+    WX.map(wx=>`<span class="tc" style="color:${COLOR[wx]}">${b.chars[WX.indexOf(wx)]}</span>`).join('') +
+    '</div>'
+  ).join('');
+}
 
 function renderHome(){
   const p = loadProg();
@@ -671,6 +697,8 @@ document.getElementById('btnStart').onclick = ()=>{
   const p = loadProg();
   startLevel(p >= LEVELS.length ? 0 : p);
 };
+document.getElementById('btnTable').onclick = ()=>{ renderTable(); go('table'); };
+document.getElementById('tblBack').onclick = ()=> go('home');
 document.getElementById('btnHelp').onclick = ()=> go('help');
 document.getElementById('btnHelpBack').onclick = ()=> go('home');
 document.getElementById('btnReplay').onclick = ()=> startLevel(0);
