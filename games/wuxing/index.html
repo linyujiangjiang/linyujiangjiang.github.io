@@ -13,8 +13,10 @@
 html,body{margin:0;min-height:100%}
 body{
   background:#14110e;
-  background-image:linear-gradient(#1b1714 1px,transparent 1px),linear-gradient(90deg,#1b1714 1px,transparent 1px);
-  background-size:8px 8px;
+  background-image:linear-gradient(rgba(14,11,9,.66),rgba(14,11,9,.82)),url("art/bg-field.jpg");
+  background-size:cover;
+  background-position:center;
+  background-attachment:fixed;
   color:var(--txt);
   font-family:"Microsoft YaHei","PingFang SC",sans-serif;
   display:flex;justify-content:center;
@@ -153,6 +155,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
          <b>辅对 战</b>：输（这栏白送）。<br>
          <b>辅对 辅</b>：和。</p>
       <p><b>辅器能救场。</b>哪一栏判输了，只要你身上有件辅器的五行正好<span class="f">生</span>那一栏的装备，就救回来，这栏改判和。</p>
+      <p><b>五条栏不是固定的。</b>每关从课本的五行归类表里换一批：五色、五味、五音、五声、五志、五化、五气、方位、季节、五脏、五腑、官窍、形体、变动。认字就是认行。</p>
       <p>开蒙期名字带色，一眼看得出五行；往后名字会灰掉，只剩字形——看到「呻」得自己想起是水。</p>
       <div class="btn ghost" id="btnHelpBack" style="margin-top:24px">返回</div>
     </div>
@@ -169,12 +172,12 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 
     <div class="board">
       <div class="side">
-        <div class="who" id="enWho">敌 · 青 <span class="wxbadge" id="enWx">木</span></div>
+        <div class="who" id="enWho">敌</div>
         <img id="enImg" src="art/gen/char-木.png" alt="">
         <div class="en-tip">一明四暗 · 看提示推</div>
       </div>
       <div class="side">
-        <div class="who">我 · 青 <span class="wxbadge" style="color:#4abe78;border-color:#2f6b46">木</span></div>
+        <div class="who">我</div>
         <img src="art/gen/char-木.png" alt="">
         <div class="slots" id="mySlots"></div>
       </div>
@@ -224,22 +227,34 @@ const KE   = {木:'土',火:'金',土:'水',金:'木',水:'火'};
 const SHENG= {木:'火',火:'土',土:'金',金:'水',水:'木'};
 const COLOR={木:'#4abe78',火:'#e24e3e',土:'#e2b240',金:'#d6e2e8',水:'#9fb0dd'};
 
-const BAR_DATA = [
-  {name:'五色', shape:'sword', suf:'剑', chars:['青','赤','黄','白','黑']},
-  {name:'五味', shape:'gourd', suf:'葫', chars:['酸','苦','甘','辛','咸']},
-  {name:'五音', shape:'bell',  suf:'钟', chars:['角','徵','宫','商','羽']},
-  {name:'五声', shape:'rattle',suf:'铃', chars:['呼','笑','歌','哭','呻']},
-  {name:'五志', shape:'wick',  suf:'灯', chars:['怒','喜','思','悲','恐']},
+const BAR_POOL = [
+  {key:'色', name:'五色', shape:'sword',   suf:'剑', chars:['青','赤','黄','白','黑']},
+  {key:'味', name:'五味', shape:'gourd',   suf:'葫', chars:['酸','苦','甘','辛','咸']},
+  {key:'音', name:'五音', shape:'bell',    suf:'钟', chars:['角','徵','宫','商','羽']},
+  {key:'声', name:'五声', shape:'rattle',  suf:'铃', chars:['呼','笑','歌','哭','呻']},
+  {key:'志', name:'五志', shape:'wick',    suf:'灯', chars:['怒','喜','思','悲','恐']},
+  {key:'化', name:'五化', shape:'sprout',  suf:'符', chars:['生','长','化','收','藏']},
+  {key:'气', name:'五气', shape:'cloud',   suf:'云', chars:['风','暑','湿','燥','寒']},
+  {key:'方', name:'方位', shape:'compass', suf:'盘', chars:['东','南','中','西','北']},
+  {key:'季', name:'季节', shape:'leaf',    suf:'叶', chars:['春','夏','长夏','秋','冬']},
+  {key:'脏', name:'五脏', shape:'heart',   suf:'脏', chars:['肝','心','脾','肺','肾']},
+  {key:'腑', name:'五腑', shape:'bowl',    suf:'腑', chars:['胆','小肠','胃','大肠','膀胱']},
+  {key:'窍', name:'官窍', shape:'mask',    suf:'窍', chars:['目','舌','口','鼻','耳']},
+  {key:'形', name:'形体', shape:'bone',    suf:'形', chars:['筋','脉','肉','皮','骨']},
+  {key:'变', name:'变动', shape:'hand',    suf:'变', chars:['握','忧','哕','咳','栗']},
 ];
+const BAR_MAP = {};
+BAR_POOL.forEach(b=>{ BAR_MAP[b.key] = b; });
+
 const WUXING = {};
-BAR_DATA.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
+BAR_POOL.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
 
 const LEVELS = [
-  {title:'一关 · 黄', who:'黄', wx:'土', diff:0, mode:'random', hintMode:0},
-  {title:'二关 · 赤', who:'赤', wx:'火', diff:0, mode:'random', hintMode:0},
-  {title:'三关 · 白', who:'白', wx:'金', diff:1, mode:'mix', hintMode:1},
-  {title:'四关 · 玄', who:'玄', wx:'水', diff:1, mode:'mix', hintMode:1},
-  {title:'五关 · 青', who:'青', wx:'木', diff:2, mode:'smart', hintMode:1},
+  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, bars:['色','味','音','声','志']},
+  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, bars:['化','气','方','季','脏']},
+  {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, bars:['腑','窍','形','变','色']},
+  {title:'四关 · 玄', who:'玄', diff:1, mode:'mix',    hintMode:1, bars:['味','音','声','脏','化']},
+  {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, bars:['色','味','音','声','志']},
 ];
 
 /* ================= 状态 ================= */
@@ -247,6 +262,7 @@ const S = {
   screen:'home',
   level:0,          // 0-based
   phase:'pick',
+  bars: [],         // 本关五条栏
   mine:[null,null,null,null,null],
   enemy:[],
   rows:[],
@@ -299,6 +315,8 @@ function nameHtml(c, wx){
 }
 
 /* ================= 对局渲染 ================= */
+const WHO_IMG = {青:'木', 黄:'土', 赤:'火', 白:'金', 玄:'水'};
+
 function startLevel(i){
   S.level = i;
   S.phase = 'pick';
@@ -307,9 +325,10 @@ function startLevel(i){
   S.rows = [];
   const L = LEVELS[i];
   S.diff = L.diff;
+  S.bars = L.bars.map(k=>BAR_MAP[k]);
   document.getElementById('lvTag').textContent = L.title;
-  document.getElementById('enWho').innerHTML = `敌 · ${L.who} <span class="wxbadge" style="color:${COLOR[L.wx]};border-color:#4a3f34">${L.wx}</span>`;
-  document.getElementById('enImg').src = `art/gen/char-${L.wx}.png`;
+  document.getElementById('enWho').textContent = `敌 · ${L.who}`;
+  document.getElementById('enImg').src = `art/gen/char-${WHO_IMG[L.who] || '木'}.png`;
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
   S.enemy = aiPick();
@@ -321,7 +340,7 @@ function renderGame(){
   const barsEl = document.getElementById('bars');
   if(S.phase === 'pick'){
     barsEl.classList.toggle('dim', S.diff>=2);
-    barsEl.innerHTML = BAR_DATA.map((bar, bi)=>{
+    barsEl.innerHTML = S.bars.map((bar, bi)=>{
       const foe = S.enemy[bi] || null;
       let foeHtml = '';
       if(foe && foe.reveal){
@@ -356,7 +375,7 @@ function renderGame(){
     });
   }
 
-  document.getElementById('mySlots').innerHTML = BAR_DATA.map((b,i)=>{
+  document.getElementById('mySlots').innerHTML = S.bars.map((b,i)=>{
     const s = S.mine[i];
     if(!s) return `<div class="slot q">?</div>`;
     return `<div class="slot filled"><img src="art/gen/icon-${b.shape}-${s.wx}.png" alt="">
@@ -385,10 +404,25 @@ function pickSlot(bi, ch){
 /* ================= AI 配装 ================= */
 // 关系提示：secret 是被藏起来的那个，known 是明牌
 function makeHint(secret, known, knownName, mode){
+  // mode 2：双层，转两道
+  if(mode === 2){
+    if(SHENG[secret] === known) return `${knownName}所不胜者所生`;
+    if(SHENG[known] === secret) return `${knownName}所不胜者所不胜`;
+    if(KE[secret] === known)    return `${knownName}所生者所胜`;
+    if(KE[known] === secret)    return `${knownName}所生者所生`;
+  }
+  // mode 1：术语（所胜 / 所不胜）
+  if(mode === 1){
+    if(SHENG[secret] === known) return `它生${knownName}`;
+    if(SHENG[known] === secret) return `${knownName}生它`;
+    if(KE[secret] === known)    return `它是${knownName}的所不胜`;
+    if(KE[known] === secret)    return `它是${knownName}的所胜`;
+  }
+  // mode 0：直白
   if(SHENG[secret] === known) return `它生${knownName}`;
   if(SHENG[known] === secret) return `${knownName}生它`;
-  if(KE[secret] === known)   return mode ? `它是${knownName}的所不胜` : `它克${knownName}`;
-  if(KE[known] === secret)   return mode ? `它是${knownName}的所胜`   : `${knownName}克它`;
+  if(KE[secret] === known)    return `它克${knownName}`;
+  if(KE[known] === secret)    return `${knownName}克它`;
   return '同属明牌';
 }
 
@@ -400,22 +434,22 @@ function shuffle(a){
 
 function aiPick(){
   const L = LEVELS[S.level];
-  const revealIdx = Math.floor(Math.random()*BAR_DATA.length);
+  const revealIdx = Math.floor(Math.random()*S.bars.length);
 
   // 明牌：这一栏随机挑一个字
-  const knownChar = BAR_DATA[revealIdx].chars[Math.floor(Math.random()*5)];
+  const knownChar = S.bars[revealIdx].chars[Math.floor(Math.random()*5)];
   const knownWx = WUXING[knownChar];
-  const knownName = knownChar + BAR_DATA[revealIdx].suf;
+  const knownName = knownChar + S.bars[revealIdx].suf;
 
   // 其余 4 栏：把剩下 4 个五行随机分下去（保证五件各一属）
   const rest = shuffle(WX.filter(w=>w!==knownWx));
 
   const items = [];
   let k = 0;
-  for(let bi=0; bi<BAR_DATA.length; bi++){
+  for(let bi=0; bi<S.bars.length; bi++){
     let ch, wx;
     if(bi === revealIdx){ ch = knownChar; wx = knownWx; }
-    else { wx = rest[k++]; ch = BAR_DATA[bi].chars[WX.indexOf(wx)]; }
+    else { wx = rest[k++]; ch = S.bars[bi].chars[WX.indexOf(wx)]; }
     let kind = 'zhan';
     if(L.mode!=='random' && Math.random()<0.45) kind = 'fu';
     items.push({char:ch, wx, kind, reveal: bi===revealIdx, hint:''});
@@ -441,7 +475,7 @@ function judge(me, it){
 function settle(){
   if(S.phase !== 'pick') return;
   S.phase = 'result';
-  const rows = BAR_DATA.map((b,i)=>({
+  const rows = S.bars.map((b,i)=>({
     bar:b.name, me:S.mine[i], it:S.enemy[i],
     res: judge(S.mine[i], S.enemy[i]), save:null
   }));
@@ -483,7 +517,7 @@ function renderResult(){
   const list = document.getElementById('rList');
   list.innerHTML = '';
   rows.forEach((r,i)=>{
-    const b = BAR_DATA[i];
+    const b = S.bars[i];
     const row = document.createElement('div');
     row.className = 'rrow ' + r.res;
     row.style.animationDelay = (i*0.12)+'s';
