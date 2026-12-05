@@ -61,7 +61,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .side .who{font-size:11px;color:var(--dim);letter-spacing:1px;display:flex;gap:5px;align-items:center}
 .side .en-tip{font-size:9px;color:#6b6154;letter-spacing:1px}
 .side .wxbadge{font-size:10px;padding:0 4px;border:1px solid}
-.side img{width:80px;height:80px}
+.side img{width:80px;height:80px;border-radius:6px;border:1px solid #4a3f34;box-shadow:2px 2px 0 #000}
 .slots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}
 .slot{width:33px;height:40px;background:#0f0d0b;border:1px solid #3a322a;position:relative;
   display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -173,12 +173,12 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
     <div class="board">
       <div class="side">
         <div class="who" id="enWho">敌</div>
-        <img id="enImg" src="art/gen/char-木.png" alt="">
+        <img id="enImg" src="art/portrait-木.png" alt="">
         <div class="en-tip">一明四暗 · 看提示推</div>
       </div>
       <div class="side">
         <div class="who">我</div>
-        <img src="art/gen/char-木.png" alt="">
+        <img src="art/portrait-木.png" alt="">
         <div class="slots" id="mySlots"></div>
       </div>
     </div>
@@ -356,7 +356,7 @@ function startLevel(i){
   S.bars = L.bars.map(k=>BAR_MAP[k]);
   document.getElementById('lvTag').textContent = L.title;
   document.getElementById('enWho').textContent = `敌 · ${L.who}`;
-  document.getElementById('enImg').src = `art/gen/char-${WHO_IMG[L.who] || '木'}.png`;
+  document.getElementById('enImg').src = `art/portrait-${WHO_IMG[L.who] || '木'}.png`;
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
   S.enemy = aiPick();
