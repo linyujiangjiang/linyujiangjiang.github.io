@@ -144,6 +144,15 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 .rfoot{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:8px}
 .rfoot .why{font-size:11px;color:#8a7d6b;text-align:center;line-height:1.7;min-height:34px}
 
+/* 结算闪光 */
+#flash{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:99}
+#flash.go{animation:flashOut .55s ease-out}
+@keyframes flashOut{0%{opacity:.28}100%{opacity:0}}
+.rrow.win .badge{animation:badgePop .35s}
+.rrow.lose .badge{animation:badgeShake .35s}
+@keyframes badgePop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes badgeShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+
 /* 小屏（手机） */
 @media (max-width: 430px){
   #app{padding:8px 8px 14px}
@@ -180,6 +189,7 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
     <div class="home-card">
       <div class="btn" id="btnStart">开始</div>
       <div class="btn ghost" id="btnTable">五行表</div>
+      <div class="btn ghost" id="btnPractice">练习</div>
       <div class="btn ghost" id="btnHelp">怎么玩</div>
     </div>
     <div class="home-prog" id="homeProg"></div>
@@ -268,6 +278,8 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
     </div>
   </div>
 
+  <div id="flash"></div>
+
   <!-- 通关 -->
   <div class="screen" id="screen-clear">
     <div class="home-top" style="margin-top:12vh">
@@ -332,6 +344,8 @@ const S = {
   diff:0,
   lastWin:false,
   mistakes:[],
+  practice:false,
+  tmpLevel:null,
 };
 
 /* ================= 屏幕 ================= */
@@ -347,6 +361,24 @@ function loadProg(){
   try{ return +(localStorage.getItem('wx.progress') || 0); }catch(e){ return 0; }
 }
 function saveProg(v){ try{ localStorage.setItem('wx.progress', String(v)); }catch(e){} }
+
+function startPractice(){
+  const ms = loadMistakes();
+  const keys = [];
+  ms.forEach(m=>{
+    BAR_POOL.forEach(b=>{
+      if(!keys.includes(b.key) && (b.chars.includes(m.me) || b.chars.includes(m.it))) keys.push(b.key);
+    });
+  });
+  const all = BAR_POOL.map(b=>b.key);
+  while(keys.length < 5){
+    const k = all[Math.floor(Math.random()*all.length)];
+    if(!keys.includes(k)) keys.push(k);
+  }
+  S.practice = true;
+  S.tmpLevel = {title:'重练', who:'青', diff:0, mode:'random', hintMode:0, bars: keys.slice(0,5)};
+  startLevel(0);
+}
 
 function renderTable(){
   document.getElementById('tbl').innerHTML = BAR_POOL.map(b=>
@@ -422,7 +454,7 @@ function startLevel(i){
   S.mine = [null,null,null,null,null];
   S.enemy = [];
   S.rows = [];
-  const L = LEVELS[i];
+  const L = S.practice ? S.tmpLevel : LEVELS[i];
   S.diff = L.diff;
   S.bars = L.bars.map(k=>BAR_MAP[k]);
   document.getElementById('lvTag').textContent = L.title;
@@ -436,7 +468,7 @@ function startLevel(i){
 }
 
 function renderPreview(){
-  const L = LEVELS[S.level];
+  const L = S.practice ? S.tmpLevel : LEVELS[S.level];
   const tips = ['先认认这几行，一会儿要打的就是它们。', '这一关的提示会绕一点，先认熟。', '这一关名字会灰掉，靠记。'];
   document.getElementById('pvTitle').textContent = '本关五行';
   document.getElementById('pvSub').textContent = L.title;
@@ -619,11 +651,21 @@ function settle(){
 }
 
 function renderResult(){
+  const L = S.practice ? S.tmpLevel : LEVELS[S.level];
   const rows = S.rows;
   const wins = rows.filter(r=>r.res==='win').length;
   const loses = rows.filter(r=>r.res==='lose').length;
   const draws = rows.filter(r=>r.res==='draw').length;
   const win = wins > loses;
+
+  // 整屏闪一下：胜绿负红
+  const flash = document.getElementById('flash');
+  flash.style.background = win
+    ? 'radial-gradient(circle at 50% 38%, #8fe3a8, transparent 72%)'
+    : 'radial-gradient(circle at 50% 38%, #ff9a8a, transparent 72%)';
+  flash.classList.remove('go');
+  void flash.offsetWidth;
+  flash.classList.add('go');
 
   const title = document.getElementById('rTitle');
   title.textContent = win ? '胜' : loses > wins ? '负' : '和';
@@ -657,7 +699,7 @@ function renderResult(){
 
   const why = document.getElementById('rWhy');
   if(win){
-    why.innerHTML = `这一局合上了。<br>${LEVELS[S.level].diff>=1?'名字灰了以后，还认得出吗？':'再看一眼五行表，下一步它就要灰了。'}`;
+    why.innerHTML = `这一局合上了。<br>${L.diff>=1?'名字灰了以后，还认得出吗？':'再看一眼五行表，下一步它就要灰了。'}`;
   } else if(loses > wins){
     const lost = rows.filter(r=>r.res==='lose');
     const ex = lost[0];
@@ -675,8 +717,17 @@ function renderResult(){
   }
 
   const next = document.getElementById('btnNext');
-  next.textContent = win ? (S.level>=LEVELS.length-1 ? '通 关' : '下一关') : '重来这关';
+  if(S.practice){
+    next.textContent = win ? '回首页' : '再来一次';
+  } else {
+    next.textContent = win ? (S.level>=LEVELS.length-1 ? '通 关' : '下一关') : '重来这关';
+  }
   next.onclick = ()=>{
+    if(S.practice){
+      if(win){ S.practice = false; S.tmpLevel = null; go('home'); }
+      else { startLevel(S.level); }
+      return;
+    }
     if(win){ S.lastWin = true; }
     if(win && S.level >= LEVELS.length-1){
       saveProg(5);
@@ -699,6 +750,7 @@ document.getElementById('btnStart').onclick = ()=>{
 };
 document.getElementById('btnTable').onclick = ()=>{ renderTable(); go('table'); };
 document.getElementById('tblBack').onclick = ()=> go('home');
+document.getElementById('btnPractice').onclick = ()=> startPractice();
 document.getElementById('btnHelp').onclick = ()=> go('help');
 document.getElementById('btnHelpBack').onclick = ()=> go('home');
 document.getElementById('btnReplay').onclick = ()=> startLevel(0);
