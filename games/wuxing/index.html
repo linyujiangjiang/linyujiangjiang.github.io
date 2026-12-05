@@ -103,6 +103,17 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
 #go:disabled{background:#231d17;color:#5e554a;border-color:#3a322a;box-shadow:2px 2px 0 #000;cursor:default}
 #go:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
 
+/* ---------- 预习 ---------- */
+.pv-head{text-align:center;margin-top:3vh}
+.pv-head h2{font-size:19px;letter-spacing:5px;margin:0 0 4px;color:#f0e2c4}
+.pv-sub{font-size:11px;color:var(--dim);letter-spacing:2px}
+.pv-table{display:flex;flex-direction:column;gap:4px;margin:18px 0 12px}
+.pv-row{display:grid;grid-template-columns:32px repeat(5,1fr);gap:4px;align-items:center}
+.pv-row.pv-hd span{font-size:10px;color:#8a7d6b;text-align:center;padding-bottom:2px;border-bottom:1px dashed #3a322a}
+.pv-wx{font-size:13px;font-weight:700;text-align:center}
+.pv-c{background:var(--paper);border:1px solid #3a322a;padding:9px 0;text-align:center;font-size:15px;font-weight:700;box-shadow:1px 1px 0 #000}
+.pv-note{text-align:center;font-size:11px;color:#6b6154;letter-spacing:1px;margin-bottom:14px}
+
 /* ---------- 结算 ---------- */
 .rhead{text-align:center;margin:4vh 0 14px}
 .rhead h2{font-size:20px;letter-spacing:6px;margin:0 0 4px}
@@ -159,6 +170,17 @@ img{image-rendering:pixelated;image-rendering:crisp-edges}
       <p>开蒙期名字带色，一眼看得出五行；往后名字会灰掉，只剩字形——看到「呻」得自己想起是水。</p>
       <div class="btn ghost" id="btnHelpBack" style="margin-top:24px">返回</div>
     </div>
+  </div>
+
+  <!-- 预习 -->
+  <div class="screen" id="screen-preview">
+    <div class="pv-head">
+      <h2 id="pvTitle">本关五行</h2>
+      <div class="pv-sub" id="pvSub"></div>
+    </div>
+    <div class="pv-table" id="pvTable"></div>
+    <div class="pv-note">先认一遍，再打。打的时候名字会灰掉。</div>
+    <div class="btn" id="pvGo">开 战</div>
   </div>
 
   <!-- 对局 -->
@@ -360,8 +382,21 @@ function startLevel(i){
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
   S.enemy = aiPick();
-  go('game');
-  renderGame();
+  go('preview');
+  renderPreview();
+}
+
+function renderPreview(){
+  const L = LEVELS[S.level];
+  const tips = ['先认认这几行，一会儿要打的就是它们。', '这一关的提示会绕一点，先认熟。', '这一关名字会灰掉，靠记。'];
+  document.getElementById('pvTitle').textContent = '本关五行';
+  document.getElementById('pvSub').textContent = L.title;
+  document.getElementById('pvTable').innerHTML =
+    '<div class="pv-row pv-hd"><span></span>' + S.bars.map(b=>`<span>${b.name}</span>`).join('') + '</div>' +
+    WX.map(wx=>'<div class="pv-row"><span class="pv-wx" style="color:'+COLOR[wx]+'">'+wx+'</span>' +
+      S.bars.map(b=>`<span class="pv-c" style="color:${COLOR[wx]}">${b.chars[WX.indexOf(wx)]}</span>`).join('') +
+      '</div>').join('');
+  document.getElementById('pvGo').onclick = ()=>{ go('game'); renderGame(); };
 }
 
 function renderGame(){
