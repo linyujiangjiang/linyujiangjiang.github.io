@@ -268,6 +268,7 @@ const S = {
   rows:[],
   diff:0,
   lastWin:false,
+  mistakes:[],
 };
 
 /* ================= 屏幕 ================= */
@@ -315,6 +316,33 @@ function nameHtml(c, wx){
 }
 
 /* ================= 对局渲染 ================= */
+function saveMistakes(){
+  try{ localStorage.setItem('wx.mistakes', JSON.stringify(S.mistakes.slice(-40))); }catch(e){}
+}
+function loadMistakes(){
+  try{ return JSON.parse(localStorage.getItem('wx.mistakes') || '[]'); }catch(e){ return []; }
+}
+
+function renderClear(){
+  const ms = loadMistakes();
+  const seen = {};
+  const uniq = [];
+  ms.forEach(m=>{
+    const k = m.me + '|' + m.it;
+    if(seen[k]) return;
+    seen[k] = 1;
+    uniq.push(m);
+  });
+  const box = document.getElementById('clearProg');
+  if(uniq.length){
+    box.innerHTML = '五关都过了。你栽过这几笔：<br>' +
+      uniq.slice(-6).map(m=>`<span style="color:${COLOR[m.meWx]}">${m.me}</span>${m.meWx} 被 <span style="color:${COLOR[m.itWx]}">${m.it}</span>${m.itWx} 克`).join('<br>') +
+      '<br><span style="color:#6b6154">这张表，认到哪一行了？</span>';
+  } else {
+    box.textContent = '五关都过了。一笔没栽——这张表，算是认进去了。';
+  }
+}
+
 const WHO_IMG = {青:'木', 黄:'土', 赤:'火', 白:'金', 玄:'水'};
 
 function startLevel(i){
@@ -498,6 +526,10 @@ function settle(){
   });
 
   S.rows = rows;
+  rows.forEach(r=>{
+    if(r.res === 'lose') S.mistakes.push({me:r.me.char, meWx:r.me.wx, it:r.it.char, itWx:r.it.wx});
+  });
+  saveMistakes();
   go('result');
   renderResult();
 }
@@ -565,7 +597,7 @@ function renderResult(){
     if(win && S.level >= LEVELS.length-1){
       saveProg(5);
       go('clear');
-      document.getElementById('clearProg').textContent = '五关都过了。想再认一遍就再来。';
+      renderClear();
     } else if(win){
       saveProg(Math.max(loadProg(), S.level+1));
       startLevel(S.level+1);
@@ -593,6 +625,7 @@ document.getElementById('btnHint').onclick = ()=>{
   renderGame();
 };
 
+S.mistakes = loadMistakes();
 go('home');
 </script>
 </body>
