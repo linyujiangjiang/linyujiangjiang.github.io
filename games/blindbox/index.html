@@ -851,6 +851,17 @@ const isFlat = s => !!(s.flat || s.official);
 const rarName = (s, it) => isFlat(s) ? (it.rar === 'SSR' ? '隐藏' : '常规') : RARITY[it.rar].name;
 const itemColor = (s, it) => isFlat(s) ? it.color : RARITY[it.rar].color;
 const rarCls = (s, it) => isFlat(s) ? (it.rar === 'SSR' ? 'badge-ssr' : 'badge-n') : RARITY[it.rar].cls;
+/* 一盒有几只：须弥篇是 9 只常规，其他系列按款数 */
+const boxQty = s => isOfficial(s) ? s.items.filter(i => i.rar !== 'SSR').length : s.items.length;
+/* 整盒不重复：把常规款洗一副牌 */
+function makeBoxPool(s){
+  const ids = s.items.filter(i => i.rar !== 'SSR').map(i => i.id);
+  for(let i = ids.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    const t = ids[i]; ids[i] = ids[j]; ids[j] = t;
+  }
+  return ids;
+}
 
 /* ================= 状态 ================= */
 const KEY = 'blindbox_planet_v1';
@@ -1381,7 +1392,7 @@ function pageOrders(){
           <div class="oi-img" style="--c1:${s.c1};--c2:${s.c2}">${boxSVG(s)}</div>
           <div class="oi-info">
             <div class="on">${s.name}</div>
-            <div class="os">${o.spec==='box'?'整盒 8 只':'单抽'} × ${o.qty} · ${o.pay}</div>
+            <div class="os">${o.spec==='box' ? '整盒 ' + o.qty + ' 只' : '单抽 × ' + o.qty} · ${o.pay}</div>
           </div>
           <div class="oi-price">¥${fmtMoney(o.total)}</div>
         </div>
@@ -1421,9 +1432,9 @@ function closeSheet(){
 function sheetBuy(sid){
   const s = byId(sid);
   const isBox = view.spec === 'box';
-  const qty = isBox ? 1 : Math.max(1, view.qty || 1);
+  const qty = isBox ? boxQty(s) : Math.max(1, view.qty || 1);
   const unit = isBox ? s.boxPrice : s.price;
-  const total = unit * qty;
+  const total = isBox ? s.boxPrice : unit * qty;
   showSheet(`
     <div class="sh-close" data-act="close-sheet">✕</div>
     <h3>${isBox ? '整盒购买' : '单抽'}</h3>
@@ -1431,8 +1442,8 @@ function sheetBuy(sid){
     <div class="buy-prod">
       <div class="bp-img" style="--c1:${s.c1};--c2:${s.c2}">${boxSVG(s)}</div>
       <div class="bp-info">
-        <div class="bp-n">${isBox ? '整盒 · 8 只不重复' : '单抽 · 随机 1 只'}</div>
-        <div class="bp-s">${isBox ? (isOfficial(s) ? '整盒 9 只不重复，隐藏款可能替换其中 1 只' : isFlat(s) ? '整盒 8 只不重复，可集齐全套' : '隐藏款可能替换其中 1 只常规款') : '款款随机，不支持 7 天无理由'}</div>
+        <div class="bp-n">${isBox ? `整盒 · ${boxQty(s)} 只不重复` : '单抽 · 随机 1 只'}</div>
+        <div class="bp-s">${isBox ? (isOfficial(s) ? '整套 9 个常规款各一只，不会重复' : isFlat(s) ? '整盒 8 只不重复，可集齐全套' : '隐藏款可能替换其中 1 只常规款') : '款款随机，不支持 7 天无理由'}</div>
         <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px">
           ${priceHTML(unit)}
           <span class="price-old">¥${fmtMoney(isBox ? s.boxOrigin : s.origin)}</span>
@@ -1800,7 +1811,14 @@ function drawOne(sid){
   state.inv[sid] = (state.inv[sid] || 0) - 1;
   if(state.inv[sid] <= 0) delete state.inv[sid];
   let rar, it;
-  if(s.official){
+  const bp = state.pool && state.pool[sid];
+  if(bp && bp.length){
+    /* 整盒购买：按洗好的牌一张张给，保证不重复 */
+    const iid = bp.shift();
+    if(!bp.length) delete state.pool[sid];
+    it = findItem(sid, iid) || s.items[0];
+    rar = it.rar === 'SSR' ? 'SSR' : 'N';
+  }else if(s.official){
     const normals = s.items.filter(i => i.rar !== 'SSR');
     const hiddens = s.items.filter(i => i.rar === 'SSR');
     if(hiddens.length && Math.random() < 1/36){
@@ -1843,7 +1861,7 @@ function addCart(sid){
   sfx('click');
 }
 function startPay(rows, from){
-  const total = rows.reduce((a, r) => a + r.unit * r.qty, 0);
+  const total = rows.reduce((a, r) => a + (r.total != null ? r.total : r.unit * r.qty), 0);
   pendingPay = { rows, total, from };
   view.payMethod = 'wechat';
 }
@@ -1865,12 +1883,18 @@ async function doPay(){
   const baseNo = 'BB' + String(now.getTime()).slice(-9);
   p.rows.forEach((r, i) => {
     state.inv[r.sid] = (state.inv[r.sid] || 0) + r.qty;
+    if(r.spec === 'box'){
+      /* 整盒：先洗好一副牌，开箱时按牌面给，保证一盒不重复 */
+      const s = byId(r.sid);
+      state.pool = state.pool || {};
+      state.pool[r.sid] = (state.pool[r.sid] || []).concat(makeBoxPool(s));
+    }
     state.orders.unshift({
       no: baseNo + (i ? '-' + (i + 1) : ''),
       time: fmtTime(now),
       sid: r.sid,
       qty: r.qty,
-      total: Math.round(r.unit * r.qty * 100) / 100,
+      total: Math.round((r.total != null ? r.total : r.unit * r.qty) * 100) / 100,
       spec: r.spec || 'single',
       pay: view.payMethod === 'balance' ? '余额' : (view.payMethod === 'alipay' ? '支付宝' : '微信')
     });
@@ -1941,8 +1965,14 @@ document.addEventListener('click', (e) => {
     case 'go-pay': {
       const s = byId(id);
       const isBox = view.spec === 'box';
-      const qty = isBox ? 1 : Math.max(1, view.qty || 1);
-      startPay([{ sid:s.id, qty, unit: isBox ? s.boxPrice : s.price, spec: isBox ? 'box' : 'single' }], 'buy');
+      const n = isBox ? boxQty(s) : Math.max(1, view.qty || 1);
+      startPay([{
+        sid: s.id,
+        qty: n,
+        unit: isBox ? s.boxPrice / n : s.price,
+        total: isBox ? s.boxPrice : s.price * n,
+        spec: isBox ? 'box' : 'single'
+      }], 'buy');
       sfx('click');
       sheetPay();
       break;
@@ -2110,6 +2140,21 @@ function cleanCol(){
   if(changed) save();
 }
 cleanCol();
+
+/* 兼容旧版本：整盒订单当年只入库了 1 只，补足剩下的 */
+(function fixOldBoxOrders(){
+  if(state.boxFixV2) return;
+  let changed = false;
+  (state.orders || []).forEach(o => {
+    if(o.spec === 'box' && o.qty === 1){
+      o.qty = 9;
+      state.inv[o.sid] = (state.inv[o.sid] || 0) + 8;
+      changed = true;
+    }
+  });
+  state.boxFixV2 = true;
+  if(changed) save();
+})();
 
 startClock();
 render();
