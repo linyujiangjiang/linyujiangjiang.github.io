@@ -891,7 +891,7 @@ function makeBoxPool(s){
 const KEY = 'blindbox_planet_v1';
 function freshState(){
   return {
-    balance:800, fragments:0,
+    balance:800, fragments:0, checkinDate:'',
     cart:[], inv:{}, col:{}, pitySR:{}, pitySSR:{},
     orders:[], opened:0, byRarity:{N:0,R:0,SR:0,SSR:0}, sound:true
   };
@@ -1375,6 +1375,7 @@ function pageMe(){
     </div>
     <div class="me-pad"></div>
     <div class="menu">
+      <div class="mrow" data-act="checkin"><span class="mi">🎁</span><span class="grow">每日签到</span><span class="val">${state.checkinDate === todayStr() ? '今天已领' : '领 ¥500'}</span><span class="arrow">›</span></div>
       <div class="mrow" data-act="orders"><span class="mi">📦</span><span class="grow">我的订单</span><span class="val">${state.orders.length} 单</span><span class="arrow">›</span></div>
       <div class="mrow" data-act="topup"><span class="mi">💳</span><span class="grow">充值</span><span class="arrow">›</span></div>
       <div class="mrow" data-act="redeem"><span class="mi">✨</span><span class="grow">碎片兑换</span><span class="val">${state.fragments} 碎片</span><span class="arrow">›</span></div>
@@ -1872,6 +1873,10 @@ function drawOne(sid){
 }
 
 /* ================= 业务动作 ================= */
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
 function fmtTime(d){
   const p = n => String(n).padStart(2, '0');
   return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
@@ -2052,6 +2057,16 @@ document.addEventListener('click', (e) => {
       state.inv[s.id] = (state.inv[s.id] || 0) + 1;
       save(); closeSheet(); sfx('pay');
       toast('兑换成功，已放入我的盲盒');
+      render();
+      break;
+    }
+    case 'checkin': {
+      const today = todayStr();
+      if(state.checkinDate === today){ toast('今天已经领过啦，明天再来'); sfx('err'); break; }
+      state.checkinDate = today;
+      state.balance = Math.round((state.balance + 500) * 100) / 100;
+      save(); sfx('pay');
+      toast('签到成功，到账 ¥500');
       render();
       break;
     }
