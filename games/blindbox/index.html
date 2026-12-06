@@ -788,6 +788,24 @@ const SERIES = [
     ]
   },
   {
+    id:'inazuma', name:'战场英姿 · 稻妻篇', sub:'原神主题系列盒蛋 · 6 款角色 + 1 隐藏款',
+    price:69, origin:99, boxPrice:414, boxOrigin:414, sold:9600, icon:'⛩️',
+    c1:'#4c3a8f', c2:'#a78bfa', hot:true, cover:'assets/inazuma-group.png',
+    official:true, hiddenRate:48,
+    blurb:'雷雨落下的地方，也有樱花。',
+    detail:'官方正版授权主题系列。6 款常规角色单抽概率约 1:6，隐藏款「雷神像」概率 1:48。整套 6 个不重复，抽中隐藏款时常规款随机少一种。每款手办高约 5-7cm，附独立底座，内置身份卡。',
+    tags:['正版授权','樱色包装','内置身份卡'],
+    items:[
+      { id:'raiden',       name:'雷电将军', rar:'N',   img:'assets/chars/raiden.png',       color:'#8b5cf6', tag:'雷' },
+      { id:'yoimiya',      name:'宵宫',     rar:'N',   img:'assets/chars/yoimiya.png',      color:'#f97316', tag:'火' },
+      { id:'ayaka',        name:'神里绫华', rar:'N',   img:'assets/chars/ayaka.png',        color:'#93c5fd', tag:'冰' },
+      { id:'kazuha',       name:'枫原万叶', rar:'N',   img:'assets/chars/kazuha.png',       color:'#f87171', tag:'风' },
+      { id:'gorou',        name:'五郎',     rar:'N',   img:'assets/chars/gorou.png',        color:'#fbbf24', tag:'岩' },
+      { id:'sayu',         name:'早柚',     rar:'N',   img:'assets/chars/sayu.png',         color:'#86efac', tag:'风' },
+      { id:'raidenstatue', name:'雷神像',   rar:'SSR', img:'assets/chars/raidenstatue.png', color:'#c4b5fd', tag:'雷' }
+    ]
+  },
+  {
     id:'space', name:'星海漫游 · 第一弹', sub:'宇宙旅行主题盲盒 · 8 款 + 1 隐藏',
     price:29.9, origin:49.9, boxPrice:214, boxOrigin:239, sold:32400, icon:'🚀',
     c1:'#3b4cca', c2:'#8b5cf6', hot:false, cover:null,
@@ -853,6 +871,12 @@ const itemColor = (s, it) => isFlat(s) ? it.color : RARITY[it.rar].color;
 const rarCls = (s, it) => isFlat(s) ? (it.rar === 'SSR' ? 'badge-ssr' : 'badge-n') : RARITY[it.rar].cls;
 /* 一盒有几只：须弥篇是 9 只常规，其他系列按款数 */
 const boxQty = s => isOfficial(s) ? s.items.filter(i => i.rar !== 'SSR').length : s.items.length;
+/* 官方概率：常规款均分，隐藏款 1/hiddenRate */
+function officialRates(s){
+  const n = s.items.filter(i => i.rar !== 'SSR').length;
+  const h = 1 / (s.hiddenRate || 36);
+  return { n, hiddenPct: h * 100, eachPct: (1 - h) / n * 100, hDenom: s.hiddenRate || 36 };
+}
 /* 整盒不重复：把常规款洗一副牌 */
 function makeBoxPool(s){
   const ids = s.items.filter(i => i.rar !== 'SSR').map(i => i.id);
@@ -991,7 +1015,7 @@ function productCard(s){
     <div class="pbody">
       <div class="ptitle">${s.name}</div>
       <div class="psub">${isFlat(s)
-        ? `<span class="rchip" style="background:#3f8f63">${s.items.length} 款</span><span class="rchip" style="background:#7ecb4f">${isOfficial(s) ? '隐藏 1/36' : '每款 12.5%'}</span>`
+        ? `<span class="rchip" style="background:#3f8f63">${s.items.length} 款</span><span class="rchip" style="background:#7ecb4f">${isOfficial(s) ? `隐藏 1/${s.hiddenRate || 36}` : '每款 12.5%'}</span>`
         : ORDER.map(r => rchip(r, s.items.filter(i=>i.rar===r).length)).join('')}</div>
       <div class="prow">
         ${priceHTML(s.price)}
@@ -1072,6 +1096,7 @@ function pageDetail(){
   const savePct = Math.round((1 - price/origin) * 100);
   const hasDiscount = origin > price;
   const myPity = state.pitySR[s.id] || 0;
+  const rates = isOfficial(s) ? officialRates(s) : null;
 
   return `<div class="screen" id="detailScreen">
     <div class="detail-hero" style="--c1:${s.c1};--c2:${s.c2}">
@@ -1094,7 +1119,7 @@ function pageDetail(){
       <div class="meta">
         <span>已售 <b>${soldText(s.sold)}</b></span>
         <span>本系列已开 <b>${Object.keys(state.col).filter(k=>k.startsWith(s.id+':')).reduce((a,k)=>a+state.col[k],0)}</b> 次</span>
-        ${isOfficial(s) ? `<span>9 款常规 + 1 隐藏 · 隐藏 <b>1/36</b></span>` : isFlat(s) ? `<span>8 款等概率 · 每款 <b>12.5%</b></span>` : `<span>距保底 <b>${10 - myPity}</b> 抽</span>`}
+        ${isOfficial(s) ? `<span>${rates.n} 款常规 + 1 隐藏 · 隐藏 <b>1/${rates.hDenom}</b></span>` : isFlat(s) ? `<span>8 款等概率 · 每款 <b>12.5%</b></span>` : `<span>距保底 <b>${10 - myPity}</b> 抽</span>`}
       </div>
       <h1 class="dtitle" style="margin-top:12px">${s.name}</h1>
       <div class="dsub">${s.sub}</div>
@@ -1105,7 +1130,7 @@ function pageDetail(){
     </div>
 
     <div class="dsec">
-      <h4>规格 <span class="hint">${isOfficial(s) ? '整套 9 个不重复' : isFlat(s) ? '整盒 8 只不重复' : '整盒不重复，可能含隐藏款'}</span></h4>
+      <h4>规格 <span class="hint">${isOfficial(s) ? `整套 ${boxQty(s)} 个不重复` : isFlat(s) ? '整盒 8 只不重复' : '整盒不重复，可能含隐藏款'}</span></h4>
       <div class="spec-row">
         <div class="spec ${!isBox?'on':''}" data-act="spec" data-v="single">
           <div class="sp-n">单抽</div>
@@ -1115,29 +1140,29 @@ function pageDetail(){
         <div class="spec ${isBox?'on':''}" data-act="spec" data-v="box">
           <div class="sp-n">整盒 <span class="sp-tag">推荐</span></div>
           <div class="sp-p">¥${fmtMoney(s.boxPrice)}</div>
-          <div class="sp-s">${isOfficial(s) ? 9 : 8} 只不重复</div>
+          <div class="sp-s">${boxQty(s)} 只不重复</div>
         </div>
       </div>
     </div>
 
     <div class="dsec">
-      <h4>概率公示 <span class="hint">${isOfficial(s) ? '官方公布 · 1:9 / 隐藏 1:36' : isFlat(s) ? '官方公布 · 等概率' : '基础概率'}</span></h4>
+      <h4>概率公示 <span class="hint">${isOfficial(s) ? `官方公布 · 常规 1:${rates.n} / 隐藏 1:${rates.hDenom}` : isFlat(s) ? '官方公布 · 等概率' : '基础概率'}</span></h4>
       ${isOfficial(s) ? `
       <div class="rate-row">
-        <span class="rate-name" style="width:auto">常规款 ×9</span>
-        <span class="rate-bar"><b style="width:97.22%;background:linear-gradient(90deg,${s.c2},${s.c1})"></b></span>
-        <span class="rate-pct">97.22%</span>
-        <span style="font-size:9.5px;color:#b0b4bd;width:74px;text-align:right;white-space:nowrap">每款 10.80%</span>
+        <span class="rate-name" style="width:auto">常规款 ×${rates.n}</span>
+        <span class="rate-bar"><b style="width:${(100 - rates.hiddenPct).toFixed(2)}%;background:linear-gradient(90deg,${s.c2},${s.c1})"></b></span>
+        <span class="rate-pct">${(100 - rates.hiddenPct).toFixed(2)}%</span>
+        <span style="font-size:9.5px;color:#b0b4bd;width:74px;text-align:right;white-space:nowrap">每款 ${rates.eachPct.toFixed(2)}%</span>
       </div>
       <div class="rate-row">
         <span class="rate-name">${rchip('SSR')}</span>
-        <span class="rate-bar"><b style="width:2.78%;background:${RARITY.SSR.color}"></b></span>
-        <span class="rate-pct">2.78%</span>
-        <span style="font-size:9.5px;color:#b0b4bd;width:74px;text-align:right;white-space:nowrap">1/36 草神像</span>
+        <span class="rate-bar"><b style="width:${rates.hiddenPct.toFixed(2)}%;background:${RARITY.SSR.color}"></b></span>
+        <span class="rate-pct">${rates.hiddenPct.toFixed(2)}%</span>
+        <span style="font-size:9.5px;color:#b0b4bd;width:74px;text-align:right;white-space:nowrap">1/${rates.hDenom} ${s.items.find(i=>i.rar==='SSR').name}</span>
       </div>
       <div class="pity-note">
         <span>💡</span>
-        <div>常规款 9 种，单款概率约 <b>1/9</b>；隐藏款「草神像」概率 <b>1/36</b>。整套 9 个不重复，抽中隐藏款时常规款随机少一种。官方规则不设保底，全凭手气。</div>
+        <div>常规款 ${rates.n} 种，单款概率约 <b>1/${rates.n}</b>；隐藏款「${s.items.find(i=>i.rar==='SSR').name}」概率 <b>1/${rates.hDenom}</b>。整套 ${boxQty(s)} 个不重复，抽中隐藏款时常规款随机少一种。官方规则不设保底，全凭手气。</div>
       </div>` : isFlat(s) ? `
       <div class="rate-row">
         <span class="rate-name" style="width:auto">8 款等概率</span>
@@ -1258,7 +1283,7 @@ function pageBoxes(){
           <div class="bg-img" style="--c1:${s.c1};--c2:${s.c2}">${boxSVG(s)}</div>
           <div class="bg-info">
             <div class="bn">${s.name}</div>
-            <div class="bs">${s.items.length} 款${isOfficial(s) ? ' · 常规 1/9 · 隐藏 1/36' : isFlat(s) ? ' · 每款 12.5% 等概率' : ` · 保底 ${10 - (state.pitySR[s.id]||0)} 抽内必出 SR`}</div>
+            <div class="bs">${s.items.length} 款${isOfficial(s) ? ` · 常规 1/${officialRates(s).n} · 隐藏 1/${officialRates(s).hDenom}` : isFlat(s) ? ' · 每款 12.5% 等概率' : ` · 保底 ${10 - (state.pitySR[s.id]||0)} 抽内必出 SR`}</div>
           </div>
           <div class="bg-cnt">×${n}</div>
         </div>
@@ -1443,7 +1468,7 @@ function sheetBuy(sid){
       <div class="bp-img" style="--c1:${s.c1};--c2:${s.c2}">${boxSVG(s)}</div>
       <div class="bp-info">
         <div class="bp-n">${isBox ? `整盒 · ${boxQty(s)} 只不重复` : '单抽 · 随机 1 只'}</div>
-        <div class="bp-s">${isBox ? (isOfficial(s) ? '整套 9 个常规款各一只，不会重复' : isFlat(s) ? '整盒 8 只不重复，可集齐全套' : '隐藏款可能替换其中 1 只常规款') : '款款随机，不支持 7 天无理由'}</div>
+        <div class="bp-s">${isBox ? (isOfficial(s) ? `整盒 ${boxQty(s)} 只各一只，不会重复` : isFlat(s) ? '整盒 8 只不重复，可集齐全套' : '隐藏款可能替换其中 1 只常规款') : '款款随机，不支持 7 天无理由'}</div>
         <div style="display:flex;align-items:baseline;gap:6px;margin-top:4px">
           ${priceHTML(unit)}
           <span class="price-old">¥${fmtMoney(isBox ? s.boxOrigin : s.origin)}</span>
@@ -1821,7 +1846,7 @@ function drawOne(sid){
   }else if(s.official){
     const normals = s.items.filter(i => i.rar !== 'SSR');
     const hiddens = s.items.filter(i => i.rar === 'SSR');
-    if(hiddens.length && Math.random() < 1/36){
+    if(hiddens.length && Math.random() < 1 / (s.hiddenRate || 36)){
       it = hiddens[Math.floor(Math.random() * hiddens.length)];
     }else{
       it = normals[Math.floor(Math.random() * normals.length)];
