@@ -1045,8 +1045,10 @@ document.getElementById('btnHome').onclick = ()=>{
 };
 document.getElementById('btnIntel').onclick = ()=>{ S.intelSeen = true; renderBattle(); tutOnIntel(); };
 document.getElementById('btnTutAgain').onclick = ()=>{
+  if(TUT.on) tutEnd();
   try{ localStorage.removeItem('wx.tut2'); }catch(e){}
   S.practice = false;
+  document.getElementById('pickOverlay').classList.remove('show');
   startLevel(0);
 };
 document.getElementById('btnPick').onclick = ()=>{ document.getElementById('pickOverlay').classList.add('show'); renderHand(); tutOnPick(); };
@@ -1146,15 +1148,20 @@ function tutOnIntel(){
   if(!TUT.on || TUT.step !== 1) return;
   TUT.step = 2;
   setTimeout(()=>{
-    tutCard('这是敌人所携带的装备，每件都带五行。同一位置，克住对手更容易打出优势。看完就挑装备吧。', '', null);
+    tutCard('这是敌人所携带的装备，每件都带五行。同一位置，克住对手更容易打出优势。', '确 认', ()=>{
+      TUT.step = 3;
+      tutSpot('#btnPick');
+      tutCard('接着挑装备。', '', null);
+      tutSpot('#btnPick');
+    });
     tutSpot('#intel');
   }, 180);
 }
 
 /* 玩家点了「配装」 */
 function tutOnPick(){
-  if(!TUT.on || TUT.step !== 2) return;
-  TUT.step = 3;
+  if(!TUT.on || TUT.step !== 3) return;
+  TUT.step = 4;
   setTimeout(()=>{
     tutCard('挑三件带上，记得注意生克关系。', '', null);
   }, 220);
@@ -1162,11 +1169,16 @@ function tutOnPick(){
 
 /* 玩家点了「确定」 */
 function tutOnDone(){
-  if(!TUT.on || TUT.step !== 3) return;
-  TUT.step = 4;
+  if(!TUT.on || TUT.step !== 4) return;
+  TUT.step = 5;
   setTimeout(()=>{
-    tutCard('此前看过的敌情还留在这里，随时能对一眼。都准备好了就开战。', '', null);
-    tutSpot('#btnFight');
+    tutCard('此前看过的敌情还留在这里，随时能对一眼。', '确 认', ()=>{
+      TUT.step = 6;
+      tutSpot('#btnFight');
+      tutCard('都准备好了，就开战。', '', null);
+      tutSpot('#btnFight');
+    });
+    tutSpot('#intel');
   }, 200);
 }
 
