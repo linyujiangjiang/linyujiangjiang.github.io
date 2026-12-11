@@ -133,7 +133,7 @@ img{image-rendering:auto}
 .ks i{position:absolute;right:-3px;top:-5px;font-size:8px;font-style:normal;background:#3a2a18;color:#ffb35c;
   border:1px solid #6a4a22;border-radius:6px;padding:0 3px;line-height:1.3}
 .ks.empty{color:#4e463a;font-size:14px}
-.act{display:grid;grid-template-columns:104px 1fr;gap:9px}
+.act{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:9px}
 .btn-sm{padding:15px 0;font-size:14px;font-weight:600;letter-spacing:5px;font-family:inherit;border-radius:8px;cursor:pointer;
   background:rgba(20,17,13,.7);color:#cbb68f;border:1px solid rgba(232,196,124,.28);
   box-shadow:inset 0 1px 0 rgba(255,225,170,.06)}
@@ -144,6 +144,23 @@ img{image-rendering:auto}
 #btnFight:hover:not(:disabled){box-shadow:0 0 30px rgba(232,196,124,.26),inset 0 1px 0 rgba(255,225,170,.26)}
 #btnFight:disabled{background:rgba(24,20,15,.7);color:#5e554a;border-color:rgba(232,196,124,.08);box-shadow:none;cursor:default}
 #btnFight:active:not(:disabled){transform:translateY(1px)}
+
+/* ---------- 引导教程 ---------- */
+#tutDim{position:fixed;inset:0;background:rgba(4,3,2,.72);z-index:70;display:none;pointer-events:none}
+#tutDim.on{display:block}
+.tut-hl{position:relative!important;z-index:72!important;
+  box-shadow:0 0 0 3px rgba(255,214,120,.9),0 0 34px rgba(255,190,90,.55)!important;
+  border-radius:12px;transition:box-shadow .2s}
+#tutBox{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:80;display:none;
+  width:min(560px,88vw);padding:20px 24px 16px;border-radius:16px;
+  background:linear-gradient(180deg,rgba(34,28,21,.97),rgba(20,16,12,.99));
+  border:1px solid rgba(232,196,124,.4);box-shadow:0 26px 70px rgba(0,0,0,.8)}
+#tutBox.on{display:block;animation:ovIn .18s ease-out}
+#tutBox .tb-text{font-size:15px;line-height:1.9;color:#f2e4c8;letter-spacing:1px}
+#tutBox .tb-btn{margin-top:14px;padding:11px 0;text-align:center;cursor:pointer;border-radius:9px;
+  font-size:14px;letter-spacing:4px;color:#3a2a16;font-weight:600;
+  background:linear-gradient(180deg,#f0d18e,#c9a25c);box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#tutBox .tb-btn:hover{filter:brightness(1.06)}
 
 /* ---------- 教程卡（仿四诊小游戏） ---------- */
 #tutCard{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:70;
@@ -353,7 +370,7 @@ img{image-rendering:auto}
   .kit{gap:10px}
   .ks{width:50px;height:54px}
   .ks img{width:36px;height:36px}
-  .act{grid-template-columns:190px 1fr;gap:18px}
+  .act{grid-template-columns:1fr 1fr 2fr;gap:16px}
   .btn-sm{padding:19px 0;font-size:15px;letter-spacing:7px}
   #btnFight{padding:19px 0;font-size:19px;letter-spacing:11px}
 
@@ -461,6 +478,7 @@ img{image-rendering:auto}
       <div class="intel" id="intel"></div>
       <div class="kit" id="myKit"></div>
       <div class="act">
+        <button class="btn-sm" id="btnIntel">查看敌情</button>
         <button class="btn-sm" id="btnPick">配 装</button>
         <button id="btnFight">开 战</button>
       </div>
@@ -507,6 +525,12 @@ img{image-rendering:auto}
     <div class="step" data-k="fight"><i></i><span>开战：这关比「克」，克住就赢</span></div>
     <div class="tut-tip">关号后面的「·克 / ·生」是关卡类型：克关比相克，生关比相生。点已选的卡可以取消。</div>
     <div class="tut-close" id="tutClose">知道了，开始</div>
+  </div>
+
+  <div id="tutDim"></div>
+  <div id="tutBox">
+    <div class="tb-text"></div>
+    <div class="tb-btn">下一步</div>
   </div>
 
   <div id="flash"></div>
@@ -556,8 +580,8 @@ const WUXING = {};
 BAR_POOL.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
 
 const LEVELS = [
-  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, stage:'battle',  bars:['色','味','音','声','志']},
-  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, stage:'support', bars:['化','气','方','季','脏']},
+  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, stage:'battle',  tutorial:true, bars:['色','味','音']},
+  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, stage:'support', tip:'有时敌人装备需要推理，考验你学识水平的时候到了', bars:['化','气','方','季','脏']},
   {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, stage:'battle',  bars:['腑','窍','形','变','色']},
   {title:'四关 · 玄', who:'玄', diff:1, mode:'mix',    hintMode:1, stage:'support', bars:['味','音','声','脏','化']},
   {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, stage:'battle',  bars:['色','味','音','声','志']},
@@ -575,6 +599,7 @@ const S = {
   diff:0,
   lastWin:false,
   mistakes:[],
+  intelSeen:false,
   practice:false,
   tmpLevel:null,
 };
@@ -682,17 +707,22 @@ const WHO_IMG = {青:'木', 黄:'土', 赤:'火', 白:'金', 玄:'水'};
 function startLevel(i){
   S.level = i;
   S.phase = 'pick';
-  S.mine = [null,null,null,null,null];
+  S.mine = [];
   S.enemy = [];
   S.rows = [];
   const L = S.practice ? S.tmpLevel : LEVELS[i];
   S.diff = L.diff;
   S.bars = L.bars.map(k=>BAR_MAP[k]);
+  S.mine = S.bars.map(()=> null);
+  S.intelSeen = false;
   document.getElementById('lvTag').textContent = L.title + (L.stage === 'support' ? ' · 生' : ' · 克');
   document.getElementById('enImg').src = fighterImg(L.who);
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
   S.enemy = aiPick();
+  let tutSeen = false;
+  try{ tutSeen = localStorage.getItem('wx.tut2') === '1'; }catch(e){}
+  if(L.tutorial && !tutSeen){ setTimeout(()=>{ go('battle'); renderBattle(); startTut(); }, 60); return; }
   go('preview');
   renderPreview();
 }
@@ -735,6 +765,7 @@ function renderBattle(){
     const i2 = document.getElementById('intel2');
     if(i2) i2.innerHTML = html;
   }
+  intel.style.display = S.intelSeen ? '' : 'none';
 
   const kit = document.getElementById('myKit');
   kit.innerHTML = S.mine.map((s,i)=>{
@@ -745,8 +776,8 @@ function renderBattle(){
 
   const n = S.mine.filter(Boolean).length;
   const fb = document.getElementById('btnFight');
-  fb.disabled = n < 5;
-  fb.textContent = n < 5 ? ('开 战 · 还差' + (5-n) + '件') : '开 战';
+  fb.disabled = n < S.bars.length;
+  fb.textContent = n < S.bars.length ? ('开 战 · 还差' + (S.bars.length-n) + '件') : '开 战';
 }
 
 function renderHand(){
@@ -835,6 +866,8 @@ function aiPick(){
     else { wx = rest[k++]; ch = S.bars[bi].chars[WX.indexOf(wx)]; }
     items.push({char:ch, wx, reveal: bi===revealIdx, hint:''});
   }
+
+  if(L.tutorial){ items.forEach(it=>{ it.reveal = true; }); return items; }
 
   items.forEach(it=>{
     if(it.reveal) return;
@@ -992,11 +1025,12 @@ document.getElementById('btnHelp').onclick = ()=>{ document.getElementById('tutC
 document.getElementById('btnHelpBack').onclick = ()=> go('home');
 document.getElementById('btnReplay').onclick = ()=> startLevel(0);
 document.getElementById('btnClean').onclick = ()=> go('home');
+document.getElementById('btnIntel').onclick = ()=>{ S.intelSeen = true; renderBattle(); };
 document.getElementById('btnPick').onclick = ()=>{ document.getElementById('pickOverlay').classList.add('show'); renderHand(); };
 document.getElementById('btnBack').onclick = ()=>{ document.getElementById('pickOverlay').classList.remove('show'); };
 document.getElementById('btnDone').onclick = ()=>{ document.getElementById('pickOverlay').classList.remove('show'); renderBattle(); };
 document.getElementById('btnFight').onclick = ()=>{
-  if(S.mine.filter(Boolean).length === 5) settle();
+  if(S.mine.filter(Boolean).length === S.bars.length) settle();
 };
 document.getElementById('btnHint').onclick = ()=>{
   S.diff = (S.diff + 1) % 3;
@@ -1006,6 +1040,70 @@ document.getElementById('btnHint').onclick = ()=>{
 };
 
 S.mistakes = loadMistakes();
+
+/* ---- 引导教程（分步） ---- */
+const TUT = { on:false, step:0 };
+function tutCard(text, btn, cb){
+  const box = document.getElementById('tutBox');
+  box.classList.add('on');
+  box.querySelector('.tb-text').textContent = text;
+  const b = box.querySelector('.tb-btn');
+  b.textContent = btn;
+  b.onclick = cb;
+}
+function tutSpot(sel){
+  document.querySelectorAll('.tut-hl').forEach(e=> e.classList.remove('tut-hl'));
+  const el = document.querySelector(sel);
+  if(el) el.classList.add('tut-hl');
+  document.getElementById('tutDim').classList.add('on');
+}
+function tutEnd(){
+  TUT.on = false;
+  document.querySelectorAll('.tut-hl').forEach(e=> e.classList.remove('tut-hl'));
+  document.getElementById('tutDim').classList.remove('on');
+  document.getElementById('tutBox').classList.remove('on');
+  try{ localStorage.setItem('wx.tut2','1'); }catch(e){}
+}
+function tutHideBox(){ document.getElementById('tutBox').classList.remove('on'); }
+
+function startTut(){
+  TUT.on = true; TUT.step = 0;
+  tutCard('大战在即，为了师门荣耀，选择你的装备，战胜你的敌人！', '查看敌情', ()=>{
+    S.intelSeen = true; renderBattle();
+    setTimeout(()=>{
+      tutHideBox();
+      TUT.step = 1;
+      tutCard('这是敌人所携带装备，装备皆有五行属性，同样位置，选择克制对手的装备更容易打出优势哦', '知道了', ()=>{
+        TUT.step = 2;
+        tutCard('选择你的装备，记得注意生克关系哦', '去配装', ()=>{
+          tutHideBox();
+          document.getElementById('pickOverlay').classList.add('show'); renderHand();
+          setTimeout(()=>{
+            tutCard('挑三件带上，记得注意生克关系哦', '选好了', ()=>{
+              tutHideBox();
+              document.getElementById('pickOverlay').classList.remove('show');
+              renderBattle();
+              setTimeout(()=>{
+                TUT.step = 3;
+                tutCard('此前如果查看了敌情，这里可以方便看到哦', '明白', ()=>{
+                  TUT.step = 4;
+                  tutCard('准备好了就开战吧。', '开 战', ()=>{
+                    tutEnd();
+                  });
+                  tutSpot('#btnFight');
+                });
+                tutSpot('#intel');
+              }, 150);
+            });
+          }, 220);
+        });
+        tutSpot('#btnPick');
+      });
+      tutSpot('#intel');
+    }, 200);
+  });
+  tutSpot('#btnIntel');
+}
 
 /* ---- 首次教程卡 ---- */
 const TUT_KEY = 'wx.tut';
@@ -1018,9 +1116,6 @@ document.getElementById('tutCard').addEventListener('click', (e)=>{
   if(e.target.id === 'tutCard' || e.target.id === 'tutClose') hideTut();
 });
 go('home');
-try{
-  if(localStorage.getItem(TUT_KEY) !== '1'){ setTimeout(()=> document.getElementById('tutCard').classList.add('on'), 500); }
-}catch(e){}
 </script>
 </body>
 </html>
