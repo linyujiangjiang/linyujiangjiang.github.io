@@ -308,6 +308,7 @@ img{image-rendering:auto}
 .rhead h2{font-family:"STKaiti","KaiTi",serif;font-size:30px;letter-spacing:12px;margin:0 0 8px;font-weight:400}
 .rhead h2.win{color:#8fe3a8;text-shadow:0 0 28px rgba(47,107,70,.85)}
 .rhead h2.lose{color:#ff9a8a;text-shadow:0 0 28px rgba(107,47,40,.85)}
+.rhead h2.draw{color:#e6d3a8;text-shadow:0 0 28px rgba(120,100,60,.7)}
 .rhead .s{font-size:12px;color:var(--dim);letter-spacing:4px}
 .rlist{display:flex;flex-direction:column;gap:7px}
 .rrow{display:flex;align-items:center;gap:7px;background:rgba(22,19,15,.7);border:1px solid rgba(232,196,124,.1);
@@ -507,7 +508,7 @@ img{image-rendering:auto}
       <div class="fighter enemy">
         <img id="enImg" src="art/full/mu.png" alt="">
       </div>
-      <div class="vs">对</div>
+      <div class="vs">${r.rel||'对'}</div>
       <div class="fighter me">
         <img id="meImg" src="art/full/mu.png" alt="">
       </div>
@@ -964,8 +965,8 @@ function aiPick(){
 function judge(me, it){
   const L = S.practice ? S.tmpLevel : LEVELS[S.level];
   if(L.stage === 'support'){
-    if(SHENG[me.wx] === it.wx) return 'win';
-    if(SHENG[it.wx] === me.wx) return 'lose';
+    if(SHENG[it.wx] === me.wx) return 'win';   // 它生我：我得滋养
+    if(SHENG[me.wx] === it.wx) return 'lose';  // 我生它：资敌
     return 'draw';
   }
   if(KE[me.wx] === it.wx) return 'win';
@@ -994,6 +995,20 @@ function settle(){
       used[hit] = true;
       r.res = 'draw';
       r.save = rows[hit].me.char;
+    }
+  });
+
+  const stage = (S.practice ? S.tmpLevel : LEVELS[S.level]).stage;
+  rows.forEach(r=>{
+    if(!r.me || !r.it){ r.rel = ''; return; }
+    if(stage === 'support'){
+      if(SHENG[r.it.wx] === r.me.wx) r.rel = r.it.wx + '生' + r.me.wx;
+      else if(SHENG[r.me.wx] === r.it.wx) r.rel = r.me.wx + '生' + r.it.wx;
+      else r.rel = '不相生';
+    } else {
+      if(KE[r.me.wx] === r.it.wx) r.rel = r.me.wx + '克' + r.it.wx;
+      else if(KE[r.it.wx] === r.me.wx) r.rel = r.it.wx + '克' + r.me.wx;
+      else r.rel = '不相克';
     }
   });
 
@@ -1040,7 +1055,7 @@ function renderResult(){
 
   const title = document.getElementById('rTitle');
   title.textContent = win ? '胜' : loses > wins ? '负' : '和';
-  title.className = win ? 'win' : 'lose';
+  title.className = win ? 'win' : (loses > wins ? 'lose' : 'draw');
   document.getElementById('rSub').textContent = `胜 ${wins} · 负 ${loses} · 和 ${draws}`;
 
   const list = document.getElementById('rList');
@@ -1057,7 +1072,7 @@ function renderResult(){
 
         ${r.save?`<span class="save" title="${r.save}${WUXING[r.save]}生${r.me.wx}">←${r.save}救</span>`:''}
       </div>
-      <div class="vs">对</div>
+      <div class="vs">${r.rel||'对'}</div>
       <div class="rc">
         <img src="art/gen/icon-${b.shape}-${r.it.wx}.png" alt="">
         <span class="n">${nameHtml(r.it.char,r.it.wx)}${b.suf}</span>
@@ -1082,7 +1097,7 @@ function renderResult(){
     }
     why.innerHTML = reason;
   } else {
-    why.innerHTML = '平了。再来一次，把战/辅的位置重新摆摆。';
+    why.innerHTML = '平了。胜的栏不够多，换几件能压住对手的再试。';
   }
 
   const next = document.getElementById('btnNext');
