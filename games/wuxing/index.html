@@ -820,7 +820,7 @@ function renderHand(){
     el.onclick = ()=> pickSlot(+el.dataset.bi, el.dataset.char);
   });
   const n = S.mine.filter(Boolean).length;
-  document.getElementById('hint').textContent = n < 5 ? ('还差 ' + (5-n) + ' 栏') : '点已选的卡切换 战 / 辅';
+  document.getElementById('hint').textContent = n < S.bars.length ? ('还差 ' + (S.bars.length-n) + ' 栏') : '点已选的卡可以取消';
 }
 
 function pickSlot(bi, ch){
@@ -833,6 +833,12 @@ function pickSlot(bi, ch){
   }
   sfx('pick');
   renderHand();
+  if(TUT.on && TUT.step === 4 && S.mine.filter(Boolean).length === S.bars.length){
+    setTimeout(()=>{
+      tutCard('三件都选好了，点「确 定」。', '', null);
+      tutSpot('#btnDone');
+    }, 140);
+  }
 }
 
 /* ================= AI 配装 ================= */
@@ -1109,7 +1115,8 @@ function tutSpot(sel){
   const svg = document.getElementById('tutMaskSvg');
   if(!el){ svg.classList.remove('on'); return; }
   el.classList.add('tut-hl');
-  svg.classList.add('on');
+  if(el.closest('.overlay')){ svg.classList.remove('on'); }
+  else { svg.classList.add('on'); }
   const r = el.getBoundingClientRect();
   TUT.rect = r;
   const pad = 7;
@@ -1171,6 +1178,7 @@ function tutOnPick(){
   TUT.step = 4;
   setTimeout(()=>{
     tutCard('挑三件带上，记得注意生克关系。', '', null);
+    tutSpot('#hand');
   }, 220);
 }
 
