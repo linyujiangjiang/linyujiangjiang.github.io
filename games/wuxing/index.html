@@ -764,15 +764,16 @@ function renderBattle(){
   document.getElementById('enImg').src = fighterImg(L.who);
   document.getElementById('meImg').src = fighterImg('青');
 
-  const rel = S.enemy.findIndex(e=>e.reveal);
   const intel = document.getElementById('intel');
-  if(rel >= 0){
-    const kb = S.bars[rel], ke = S.enemy[rel];
-    let html = '<div class="ih">敌 阵 · 一 明 四 暗</div>';
-    html += '<div>明牌 <b>' + nameHtml(ke.char, ke.wx) + kb.suf + '</b></div>';
+  {
+    const revealed = S.enemy.filter(e=>e.reveal).length;
+    let html = '<div class="ih">敌 阵 · ' + (revealed >= S.enemy.length ? '全 明' : '一 明 四 暗') + '</div>';
     S.bars.forEach((b,i)=>{
-      if(i === rel) return;
-      html += '<div>' + b.name + ' · ' + S.enemy[i].hint + '</div>';
+      const e = S.enemy[i];
+      if(!e) return;
+      html += '<div>' + b.name + ' · ' + (e.reveal
+        ? ('<b>' + nameHtml(e.char, e.wx) + b.suf + '</b>')
+        : e.hint) + '</div>';
     });
     intel.innerHTML = html;
     const i2 = document.getElementById('intel2');
