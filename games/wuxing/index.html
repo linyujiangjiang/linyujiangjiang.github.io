@@ -1072,7 +1072,7 @@ function tutCard(text, btn, cb){
   box.querySelector('.tb-text').textContent = text;
   const b = box.querySelector('.tb-btn');
   if(btn){ b.style.display = ''; b.textContent = btn; b.onclick = cb; }
-  else { b.style.display = 'none'; }
+  else { b.style.display = 'none'; b.textContent = ''; b.onclick = null; }
   // 有目标就贴着目标摆，没有就居中偏下
   const t = TUT.rect;
   if(t){
@@ -1113,9 +1113,10 @@ function tutSpot(sel){
   if(box.classList.contains('on')){
     const txt = box.querySelector('.tb-text').textContent;
     const b = box.querySelector('.tb-btn');
+    const showBtn = b.style.display !== 'none';
     const cb = b.onclick, label = b.textContent;
     box.classList.remove('on');
-    tutCard(txt, label, cb);
+    tutCard(txt, showBtn ? label : '', cb);
   }
 }
 function tutEnd(){
