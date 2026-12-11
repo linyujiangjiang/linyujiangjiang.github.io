@@ -145,6 +145,22 @@ img{image-rendering:auto}
 #btnFight:disabled{background:rgba(24,20,15,.7);color:#5e554a;border-color:rgba(232,196,124,.08);box-shadow:none;cursor:default}
 #btnFight:active:not(:disabled){transform:translateY(1px)}
 
+/* ---------- 教程卡（仿四诊小游戏） ---------- */
+#tutCard{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:70;
+  width:min(420px,88vw);padding:20px 22px 16px;border-radius:14px;
+  background:linear-gradient(180deg,#fbf6ea,#f1e8d6);border:1px solid #d9c8a6;
+  box-shadow:0 26px 70px rgba(0,0,0,.8);display:none}
+#tutCard.on{display:block}
+#tutCard h4{font-family:"STKaiti","KaiTi",serif;font-size:22px;letter-spacing:6px;color:#a83024;
+  font-weight:400;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid #ddcfb2}
+#tutCard .step{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:15px;color:#4f4130}
+#tutCard .step i{width:16px;height:16px;border:1px solid #b8a075;flex:none;border-radius:3px;
+  background:#fffdf8;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#fff}
+#tutCard .tut-tip{margin-top:12px;font-size:12.5px;color:#7a6a51;line-height:1.7;letter-spacing:.5px}
+#tutCard .tut-close{margin-top:14px;text-align:center;font-size:15px;letter-spacing:3px;color:#a83024;cursor:pointer;
+  padding:9px 0;border:1px solid #d9c8a6;border-radius:8px;background:#fffdf8;transition:.15s}
+#tutCard .tut-close:hover{background:#fff;border-color:#a83024}
+
 /* ---------- 配装浮层 ---------- */
 .overlay{position:fixed;inset:0;z-index:60;background:rgba(7,6,5,.95);backdrop-filter:blur(12px);
   display:none;align-items:center;justify-content:center;padding:4vh 4vw}
@@ -480,6 +496,17 @@ img{image-rendering:auto}
       <button class="btn" id="btnNext">下一关</button>
       <button class="btn ghost" id="btnHome2">回首页</button>
     </div>
+  </div>
+
+  <!-- 首次教程卡 -->
+  <div id="tutCard">
+    <h4>怎么打</h4>
+    <div class="step" data-k="pick"><i></i><span>五条栏各挑一件，凑成一套</span></div>
+    <div class="step" data-k="read"><i></i><span>看敌方情报：一件明牌 + 四句提示</span></div>
+    <div class="step" data-k="calc"><i></i><span>把对面四件暗牌推出来</span></div>
+    <div class="step" data-k="fight"><i></i><span>开战：这关比「克」，克住就赢</span></div>
+    <div class="tut-tip">关号后面的「·克 / ·生」是关卡类型：克关比相克，生关比相生。点已选的卡可以取消。</div>
+    <div class="tut-close" id="tutClose">知道了，开始</div>
   </div>
 
   <div id="flash"></div>
@@ -961,7 +988,7 @@ document.getElementById('btnStart').onclick = ()=>{
 document.getElementById('btnTable').onclick = ()=>{ renderTable(); go('table'); };
 document.getElementById('tblBack').onclick = ()=> go('home');
 document.getElementById('btnPractice').onclick = ()=> startPractice();
-document.getElementById('btnHelp').onclick = ()=> go('help');
+document.getElementById('btnHelp').onclick = ()=>{ document.getElementById('tutCard').classList.add('on'); };
 document.getElementById('btnHelpBack').onclick = ()=> go('home');
 document.getElementById('btnReplay').onclick = ()=> startLevel(0);
 document.getElementById('btnClean').onclick = ()=> go('home');
@@ -979,7 +1006,21 @@ document.getElementById('btnHint').onclick = ()=>{
 };
 
 S.mistakes = loadMistakes();
+
+/* ---- 首次教程卡 ---- */
+const TUT_KEY = 'wx.tut';
+function hideTut(){
+  document.getElementById('tutCard').classList.remove('on');
+  try{ localStorage.setItem(TUT_KEY, '1'); }catch(e){}
+}
+document.getElementById('tutClose').onclick = hideTut;
+document.getElementById('tutCard').addEventListener('click', (e)=>{
+  if(e.target.id === 'tutCard' || e.target.id === 'tutClose') hideTut();
+});
 go('home');
+try{
+  if(localStorage.getItem(TUT_KEY) !== '1'){ setTimeout(()=> document.getElementById('tutCard').classList.add('on'), 500); }
+}catch(e){}
 </script>
 </body>
 </html>
