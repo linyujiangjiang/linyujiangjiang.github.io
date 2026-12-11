@@ -115,6 +115,24 @@ img{image-rendering:auto}
 .vs{font-family:"STKaiti","KaiTi",serif;font-size:22px;color:var(--gold2);letter-spacing:2px;
   text-align:center;padding-bottom:22px;text-shadow:0 0 24px rgba(232,196,124,.4);opacity:.85}
 
+
+/* ---------- 选关 ---------- */
+.lv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:26px 0 10px}
+#screen-levels{justify-content:center}
+.lv-card{position:relative;cursor:pointer;border-radius:14px;padding:18px 10px 14px;text-align:center;
+  background:linear-gradient(180deg,rgba(48,40,30,.95),rgba(24,19,14,.98));
+  border:1px solid rgba(232,196,124,.22);transition:.16s}
+.lv-card:hover{transform:translateY(-3px);border-color:rgba(232,196,124,.5)}
+.lv-card.locked{opacity:.42;cursor:not-allowed}
+.lv-card.locked:hover{transform:none;border-color:rgba(232,196,124,.22)}
+.lv-card .lv-no{font-family:"STKaiti","KaiTi",serif;font-size:30px;color:#f2dfb4;letter-spacing:2px}
+.lv-card .lv-who{font-size:12px;color:#9a8a70;margin-top:4px;letter-spacing:2px}
+.lv-card .lv-stars{margin-top:10px;font-size:16px;letter-spacing:3px;color:#4a4034;min-height:22px}
+.lv-card .lv-stars .on{color:#ffd98a;text-shadow:0 0 10px rgba(255,200,100,.6)}
+.lv-card .lv-lock{margin-top:8px;font-size:12px;color:#6b6154;letter-spacing:3px}
+.lv-total{text-align:center;font-size:13px;color:#9a8a70;letter-spacing:3px;margin-top:14px}
+
+/* ---------- 选关 ---------- */
 /* ---------- 对战舞台 ---------- */
 #screen-battle{padding:12px 12px 14px;overflow:hidden}
 .stage{position:relative;flex:1;display:flex;align-items:flex-end;justify-content:space-between;
@@ -417,11 +435,10 @@ img{image-rendering:auto}
       <div class="sub">一 局 一 轮 · 生 克 之 间</div>
     </div>
     <div class="home-card">
-      <div class="btn" id="btnStart">开始</div>
+      <div class="btn" id="btnStart">开 始</div>
+      <div class="btn" id="btnLevels" style="display:none">开始闯关</div>
       <div class="btn ghost" id="btnTable">五行表</div>
-      <div class="btn ghost" id="btnPractice">练习</div>
-      <div class="btn ghost" id="btnTutAgain">再看一遍教程</div>
-      <div class="btn ghost" id="btnHelp">怎么玩</div>
+      <div class="btn ghost" id="btnTutAgain" style="display:none">再看一遍</div>
     </div>
     <div class="home-prog" id="homeProg"></div>
   </div>
@@ -463,6 +480,17 @@ img{image-rendering:auto}
     <div class="pv-table" id="pvTable"></div>
     <div class="pv-note">先认一遍，再打。打的时候名字会灰掉。</div>
     <div class="btn" id="pvGo">开 战</div>
+  </div>
+
+  <!-- 选关 -->
+  <div class="screen" id="screen-levels">
+    <div class="top">
+      <h2>选 关</h2>
+      <div class="sp"></div>
+      <button class="hintbtn" id="btnLevelsHome">返回</button>
+    </div>
+    <div class="lv-grid" id="lvGrid"></div>
+    <div class="lv-total" id="lvTotal"></div>
   </div>
 
   <!-- 对战 -->
@@ -663,11 +691,41 @@ function renderTable(){
   ).join('');
 }
 
+function loadStars(){ try{ return JSON.parse(localStorage.getItem('wx.stars') || '[]'); }catch(e){ return []; } }
+function saveStars(a){ try{ localStorage.setItem('wx.stars', JSON.stringify(a)); }catch(e){} }
+function tutDone(){ try{ return localStorage.getItem('wx.tut2') === '1'; }catch(e){ return false; } }
+
 function renderHome(){
-  const p = loadProg();
-  const el = document.getElementById('homeProg');
-  el.textContent = p > 0 ? `已通 ${p} 关` : '五脏五色五味，从认字开始';
-  document.getElementById('btnStart').textContent = p > 0 && p < 5 ? `继续（第 ${p+1} 关）` : '开始';
+  const stars = loadStars();
+  const total = stars.reduce((a,b)=> a + (b||0), 0);
+  const done = tutDone();
+  document.getElementById('btnLevels').style.display = done ? '' : 'none';
+  document.getElementById('btnTutAgain').style.display = done ? '' : 'none';
+  document.getElementById('btnStart').textContent = done ? '开 始' : '开始教程';
+  document.getElementById('homeProg').textContent = done
+    ? `已收星 ${total} / ${LEVELS.length * 3}`
+    : '五脏五色五味，从认字开始';
+}
+
+function renderLevels(){
+  const stars = loadStars();
+  const grid = document.getElementById('lvGrid');
+  grid.innerHTML = LEVELS.map((L,i)=>{
+    const unlocked = i === 0 || (stars[i-1] || 0) > 0;
+    const st = stars[i] || 0;
+    const starHtml = [1,2,3].map(n => '<span class="' + (n <= st ? 'on' : '') + '">★</span>').join('');
+    return '<div class="lv-card ' + (unlocked ? '' : 'locked') + '" data-i="' + i + '">' +
+      '<div class="lv-no">' + (i+1) + '</div>' +
+      '<div class="lv-who">' + L.who + ' · ' + (L.stage === 'support' ? '生' : '克') + '</div>' +
+      '<div class="lv-stars">' + starHtml + '</div>' +
+      (unlocked ? '' : '<div class="lv-lock">锁</div>') +
+      '</div>';
+  }).join('');
+  grid.querySelectorAll('.lv-card').forEach(el=>{
+    el.onclick = ()=>{ if(el.classList.contains('locked')) return; startLevel(+el.dataset.i); };
+  });
+  const total = stars.reduce((a,b)=> a + (b||0), 0);
+  document.getElementById('lvTotal').textContent = '星 ' + total + ' / ' + (LEVELS.length * 3);
 }
 
 /* ================= 音效（WebAudio 简易） ================= */
@@ -944,6 +1002,21 @@ function settle(){
     if(r.res === 'lose') S.mistakes.push({me:r.me.char, meWx:r.me.wx, it:r.it.char, itWx:r.it.wx});
   });
   saveMistakes();
+
+  // 记星：全克住 3 星；差一栏 2 星；赢了 1 星
+  if(!S.practice){
+    const wins = rows.filter(r=>r.res==='win').length;
+    const loses = rows.filter(r=>r.res==='lose').length;
+    if(wins > loses){
+      const n = S.bars.length;
+      const st = wins >= n ? 3 : (wins >= n - 1 ? 2 : 1);
+      const stars = loadStars();
+      stars[S.level] = Math.max(stars[S.level] || 0, st);
+      saveStars(stars);
+      try{ localStorage.setItem('wx.tut2', '1'); }catch(e){}
+    }
+  }
+
   go('result');
   renderResult();
 }
@@ -1016,7 +1089,7 @@ function renderResult(){
   if(S.practice){
     next.textContent = win ? '回首页' : '再来一次';
   } else {
-    next.textContent = win ? (S.level>=LEVELS.length-1 ? '通 关' : '下一关') : '重来这关';
+    next.textContent = win ? (S.level>=LEVELS.length-1 ? '通 关' : '回选关') : '重来这关';
   }
   next.onclick = ()=>{
     if(S.practice){
@@ -1024,14 +1097,11 @@ function renderResult(){
       else { startLevel(S.level); }
       return;
     }
-    if(win){ S.lastWin = true; }
-    if(win && S.level >= LEVELS.length-1){
-      saveProg(5);
-      go('clear');
-      renderClear();
-    } else if(win){
+    if(win){
+      S.lastWin = true;
       saveProg(Math.max(loadProg(), S.level+1));
-      startLevel(S.level+1);
+      if(S.level >= LEVELS.length-1){ go('clear'); renderClear(); return; }
+      renderLevels(); go('levels');
     } else {
       startLevel(S.level);
     }
@@ -1041,15 +1111,14 @@ function renderResult(){
 
 /* ================= 交互绑定 ================= */
 document.getElementById('btnStart').onclick = ()=>{
-  const p = loadProg();
-  startLevel(p >= LEVELS.length ? 0 : p);
+  if(!tutDone()){ startLevel(0); return; }
+  renderLevels(); go('levels');
 };
 document.getElementById('btnTable').onclick = ()=>{ renderTable(); go('table'); };
+document.getElementById('btnLevels').onclick = ()=>{ renderLevels(); go('levels'); };
+document.getElementById('btnLevelsHome').onclick = ()=> go('home');
 document.getElementById('tblBack').onclick = ()=> go('home');
-document.getElementById('btnPractice').onclick = ()=> startPractice();
-document.getElementById('btnHelp').onclick = ()=>{ document.getElementById('tutCard').classList.add('on'); };
-document.getElementById('btnHelpBack').onclick = ()=> go('home');
-document.getElementById('btnReplay').onclick = ()=> startLevel(0);
+document.getElementById('btnReplay').onclick = ()=>{ renderLevels(); go('levels'); };
 document.getElementById('btnClean').onclick = ()=> go('home');
 document.getElementById('btnHome').onclick = ()=>{
   document.getElementById('pickOverlay').classList.remove('show');
