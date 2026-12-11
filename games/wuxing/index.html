@@ -146,22 +146,29 @@ img{image-rendering:auto}
 #btnFight:active:not(:disabled){transform:translateY(1px)}
 
 /* ---------- 配装浮层 ---------- */
-.overlay{position:fixed;inset:0;z-index:60;background:rgba(6,5,4,.76);backdrop-filter:blur(7px);
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(7,6,5,.95);backdrop-filter:blur(12px);
   display:none;align-items:center;justify-content:center;padding:4vh 4vw}
 .overlay.show{display:flex}
-.ov-sheet .opt{background:linear-gradient(180deg,rgba(78,64,47,.94),rgba(44,35,26,.97))}
-.ov-sheet{width:100%;max-width:1240px;max-height:92vh;display:flex;flex-direction:column;gap:16px;
-  background:linear-gradient(180deg,rgba(60,50,37,.97),rgba(30,24,17,.99));
-  border:1px solid rgba(232,196,124,.28);border-radius:18px;padding:28px 32px;
-  box-shadow:0 34px 90px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,225,170,.08);
+.ov-sheet .opt{background:linear-gradient(180deg,rgba(48,40,30,.96),rgba(26,21,15,.98));padding:9px 0 7px}
+.ov-sheet .intel{background:rgba(255,255,255,.55);border-color:#dfd1b6;color:#4a4034;padding:8px 16px;font-size:11px}
+.ov-sheet .intel b{color:#8a5a1e}
+.ov-sheet .intel .ih{color:#8a7a62}
+.ov-sheet .hand .rname{color:#6b5e4c}
+.ov-sheet .opt .onm{color:#f2e6cc}
+.ov-sheet .hintbtn{background:#fff;color:#5a4a34;border-color:#d8c7a4}
+.ov-sheet #btnDone{background:linear-gradient(180deg,#9a7440,#5f4626);color:#fff8e6;border-color:#7a5a30}
+.ov-sheet{width:100%;max-width:1240px;max-height:92vh;display:flex;flex-direction:column;gap:14px;
+  background:linear-gradient(180deg,#fbf7ee,#efe6d4);
+  border:1px solid #d8c7a4;border-radius:18px;padding:26px 30px;color:#2b241c;
+  box-shadow:0 34px 90px rgba(0,0,0,.85),inset 0 1px 0 #fff;
   animation:ovIn .18s ease-out}
 @keyframes ovIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
 .ov-head{display:flex;align-items:center;gap:12px}
-.ov-head h2{font-family:"STKaiti","KaiTi",serif;font-size:26px;letter-spacing:12px;margin:0;color:#f4e6c6;font-weight:400}
+.ov-head h2{font-family:"STKaiti","KaiTi",serif;font-size:26px;letter-spacing:12px;margin:0;color:#2b241c;font-weight:400}
 .ov-head .sp{flex:1}
 .ov-head .hintbtn{font-size:13px;padding:7px 16px;border-radius:10px}
 .ov-foot{display:flex;align-items:center;gap:24px;padding-top:4px}
-.ov-foot .hint{flex:1;text-align:left;margin:0;font-size:13px;letter-spacing:2px}
+.ov-foot .hint{flex:1;text-align:left;margin:0;font-size:13px;letter-spacing:2px;color:#6b5e4c}
 .ov-foot #btnDone{width:300px;flex:none}
 @media (max-width: 900px){
   .overlay{padding:0}
@@ -452,6 +459,7 @@ img{image-rendering:auto}
         <div class="sp"></div>
         <button class="hintbtn" id="btnBack">关 闭</button>
       </div>
+      <div class="intel ov-intel" id="intel2"></div>
       <div class="hand" id="hand"></div>
       <div class="ov-foot">
         <div class="hint" id="hint">五条栏各挑一件</div>
@@ -697,6 +705,8 @@ function renderBattle(){
       html += '<div>' + b.name + ' · ' + S.enemy[i].hint + '（' + (S.enemy[i].kind==='zhan'?'战':'辅') + '）</div>';
     });
     intel.innerHTML = html;
+    const i2 = document.getElementById('intel2');
+    if(i2) i2.innerHTML = html;
   }
 
   const kit = document.getElementById('myKit');
