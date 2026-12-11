@@ -628,11 +628,11 @@ const WUXING = {};
 BAR_POOL.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
 
 const LEVELS = [
-  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, stage:'battle',  tutorial:true, bars:['色','味','音']},
-  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, stage:'battle', tip:'有时敌人装备需要推理，考验你学识水平的时候到了', bars:['化','气','方','季','脏']},
-  {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, stage:'battle',  bars:['腑','窍','形','变','色']},
+  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, stage:'battle',  tutorial:true, bars:['色','味','音'], intro:''},
+  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, stage:'battle', tip:'', intro:'这一关要凑五件了。对面只亮一件，其余四件得靠每栏那一句提示推出来。', bars:['化','气','方','季','脏']},
+  {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, stage:'battle',  intro:'名字开始褪色了，颜色不再告诉你它属什么。提示也换成「所胜 / 所不胜」，得多想一层。', bars:['腑','窍','形','变','色']},
   {title:'四关 · 玄', who:'玄', diff:1, mode:'mix',    hintMode:1, stage:'battle', bars:['味','音','声','脏','化']},
-  {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, stage:'battle',  bars:['色','味','音','声','志']},
+  {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, stage:'battle',  intro:'炉火关。提示要转两道——「所不胜者所生」这种，一步一步推，别急。', bars:['色','味','音','声','志']},
 ];
 
 /* ================= 状态 ================= */
@@ -801,6 +801,24 @@ function startLevel(i){
   let tutSeen = false;
   try{ tutSeen = localStorage.getItem('wx.tut2') === '1'; }catch(e){}
   if(L.tutorial && !tutSeen){ setTimeout(()=>{ go('battle'); renderBattle(); startTut(); }, 60); return; }
+
+  // 每关第一次进来，先给一段「这一关变了什么」
+  let seen = [];
+  try{ seen = JSON.parse(localStorage.getItem('wx.seen') || '[]'); }catch(e){}
+  if(L.intro && !seen[S.level]){
+    go('battle'); renderBattle();
+    setTimeout(()=>{
+      TUT.rect = null;
+      tutCard(L.intro, '确 认', ()=>{
+        tutHideBox();
+        seen[S.level] = 1;
+        try{ localStorage.setItem('wx.seen', JSON.stringify(seen)); }catch(e){}
+        go('preview');
+      });
+    }, 80);
+    return;
+  }
+
   go('preview');
   renderPreview();
 }
