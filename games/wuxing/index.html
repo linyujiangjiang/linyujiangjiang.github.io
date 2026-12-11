@@ -1129,22 +1129,26 @@ function tutEnd(){
 function tutHideBox(){ document.getElementById('tutBox').classList.remove('on'); }
 
 function startTut(){
-  TUT.on = true; TUT.step = 0;
+  TUT.on = true; TUT.step = 0; TUT.rect = null;
+  document.querySelectorAll('.tut-hl').forEach(e=> e.classList.remove('tut-hl'));
+  document.getElementById('tutMaskSvg').classList.remove('on');
   tutCard('大战在即，为了师门荣耀，选择你的装备，战胜你的敌人！', '确 认', ()=>{
-    tutHideBox();
+    TUT.step = 1;
+    tutSpot('#btnIntel');
+    tutCard('首先，我们查看敌情。', '确 认', ()=>{
+      tutHideBox();
+    });
     tutSpot('#btnIntel');
   });
-  tutSpot('#btnIntel');
 }
 
 /* 玩家点了「查看敌情」 */
 function tutOnIntel(){
-  if(!TUT.on || TUT.step !== 0) return;
-  TUT.step = 1;
+  if(!TUT.on || TUT.step !== 1) return;
+  TUT.step = 2;
   setTimeout(()=>{
     tutCard('这是敌人所携带的装备。每件都带五行，同一位置，克住对手更容易打出优势。', '确 认', ()=>{
-      tutHideBox();
-      TUT.step = 2;
+      TUT.step = 3;
       tutSpot('#btnPick');
     });
     tutSpot('#intel');
@@ -1153,8 +1157,8 @@ function tutOnIntel(){
 
 /* 玩家点了「配装」 */
 function tutOnPick(){
-  if(!TUT.on || TUT.step !== 2) return;
-  TUT.step = 3;
+  if(!TUT.on || TUT.step !== 3) return;
+  TUT.step = 4;
   setTimeout(()=>{
     tutCard('挑三件带上，记得注意生克关系。', '确 认', ()=>{
       tutHideBox();
@@ -1164,12 +1168,11 @@ function tutOnPick(){
 
 /* 玩家点了「确定」 */
 function tutOnDone(){
-  if(!TUT.on || TUT.step !== 3) return;
-  TUT.step = 4;
+  if(!TUT.on || TUT.step !== 4) return;
+  TUT.step = 5;
   setTimeout(()=>{
     tutCard('此前看过的敌情，这里还留着，随时能对一眼。', '确 认', ()=>{
-      tutHideBox();
-      TUT.step = 5;
+      TUT.step = 6;
       tutSpot('#btnFight');
     });
     tutSpot('#intel');
