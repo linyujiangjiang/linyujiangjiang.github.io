@@ -517,6 +517,13 @@
 
   /* 场景内层：横版布局时就是原样 1920×1080 */
   .scene .inner{position:absolute;left:0;top:0;width:1920px;height:1080px}
+  /* 输名字 */
+  .namewrap{margin-top:28px;display:flex;justify-content:center}
+  .namewrap input{width:340px;padding:12px 16px;font-family:inherit;font-size:26px;
+    letter-spacing:.24em;text-align:center;color:#3d3327;background:rgba(255,250,236,.8);
+    border:2px solid #b8a075;outline:none;transition:border-color .14s, background .14s}
+  .namewrap input:focus{border-color:#a83024;background:#fffdf6}
+  .namewrap input::placeholder{color:#b3a289;letter-spacing:.16em;font-size:20px}
 </style>
 </head>
 <body>
@@ -532,7 +539,7 @@
       <div id="scrollText">杏林</div>
     </div>
     <div id="menuFoot">杏 林 问 诊 · 四 诊 辨 证</div>
-    <div id="menuVer">v1.1 · 手机版</div>
+    <div id="menuVer">v1.2 · 手机版</div>
     <div id="menuList"></div>
   </div>
 
@@ -1035,6 +1042,7 @@ addEventListener('resize', fit); fit();
 let typing = null, pendingNext = null, skipping = false;
 
 function say(who, text, onDone){
+  who = fillName(who); text = fillName(text);
   clearInterval(typing); typing = null;
   pendingNext = null;
   dlg.classList.add('show');
@@ -1262,7 +1270,7 @@ function examine(part){
 }
 
 function playLines(lines, done){
-  const nameOf = { p:(S.cur && S.cur.name) || '病人', narr:'旁白', me:'医者' };
+  const nameOf = { p:(S.cur && S.cur.name) || '病人', narr:'旁白', me:PLAYER || '医者' };
   if(FAST){
     const [who, txt] = lines[lines.length-1];
     say(nameOf[who] || who, txt, ()=>{ if(done) done(); });
@@ -1470,6 +1478,34 @@ function startCase(i){
 }
 
 /* ================= 主菜单 ================= */
+/* ---- 玩家名字：剧本里写 {name} 就会被换掉 ---- */
+let PLAYER = (function(){ try{ return localStorage.getItem('tcm_player') || ''; }catch(e){ return ''; } })();
+function fillName(t){
+  if(t == null) return t;
+  let s = String(t).replace(/\{name\}/g, PLAYER || '徒儿');
+  if(PLAYER) s = s.replace(/徒儿/g, PLAYER);
+  return s;
+}
+function askName(cb){
+  $('#modal').classList.add('show');
+  $('#sheet').innerHTML = `
+    <h3>你 叫 什 么</h3>
+    <div class="sub">师父总得有个称呼</div>
+    <div class="namewrap"><input id="pname" maxlength="8" placeholder="写两个字就好"></div>
+    <div class="actions"><button class="btn primary" id="nameok">就 这 样</button></div>`;
+  const inp = $('#pname');
+  inp.value = PLAYER || '';
+  setTimeout(()=>{ try{ inp.focus(); }catch(e){} }, 90);
+  const ok = ()=>{
+    const v = (inp.value || '').trim().slice(0, 8) || '徒儿';
+    PLAYER = v;
+    try{ localStorage.setItem('tcm_player', v); }catch(e){}
+    sheetClose();
+    cb();
+  };
+  $('#nameok').onclick = ok;
+  inp.addEventListener('keydown', e=>{ if(e.key === 'Enter'){ e.preventDefault(); ok(); } });
+}
 const SAVE_KEY = 'tcm_saves_v2';
 const MENU_ITEMS = [
   { act:'start',    text:'故事模式' },
@@ -1592,6 +1628,7 @@ function playStory(){
   $('#dxbtn').style.opacity = '.35';
   $('#dxbtn').style.pointerEvents = 'none';
   $('#hot').style.opacity = '0';
+  $('#hot').style.pointerEvents = 'none';
   fit();
   playLines(STORY_OPEN, ()=>{
     po.style.visibility = '';
@@ -1599,6 +1636,7 @@ function playStory(){
     $('#dxbtn').style.opacity = '';
     $('#dxbtn').style.pointerEvents = '';
     $('#hot').style.opacity = '';
+    $('#hot').style.pointerEvents = '';
     S.story = false;
     startCase(0);
   });
@@ -1614,7 +1652,11 @@ function hintScroll(text){
 }
 function doMenu(act){
   startBgm();
-  if(act === 'start'){ playStory(); return; }
+  if(act === 'start'){
+    if(PLAYER) playStory();
+    else askName(playStory);
+    return;
+  }
   else if(act === 'cont'){
     const s = loadSave();
     if(!s){ toast('还没有存下的医案'); return; }
