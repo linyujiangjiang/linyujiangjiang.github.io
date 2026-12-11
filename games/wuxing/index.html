@@ -93,7 +93,7 @@ img{image-rendering:auto}
 
 /* ---------- 对局顶栏 ---------- */
 .top{display:flex;align-items:center;gap:9px;margin-bottom:12px}
-.top h2{font-family:"STKaiti","KaiTi",serif;font-size:20px;margin:0;letter-spacing:6px;font-weight:400;color:#f0e2c4}
+.top h2{font-family:"STKaiti","KaiTi",serif;font-size:20px;margin:0;letter-spacing:6px;font-weight:400;color:#f0e2c4;text-shadow:0 2px 14px rgba(0,0,0,.9)}
 .top .lv{font-size:10px;color:var(--gold);border:1px solid rgba(232,196,124,.35);padding:2px 9px;border-radius:10px;letter-spacing:2px}
 .top .sp{flex:1}
 .top .hintbtn{font-size:11px;padding:5px 11px;background:rgba(20,17,13,.6);color:#9a8a70;border-radius:10px;
@@ -355,8 +355,7 @@ img{image-rendering:auto}
   .top .hintbtn{font-size:12px;padding:6px 14px}
 
   #screen-battle{position:relative;padding:0;overflow:hidden;height:100vh}
-  #screen-battle .top{position:absolute;top:0;left:0;right:0;z-index:6;padding:26px 48px 70px;
-    background:linear-gradient(rgba(8,6,5,.85),rgba(8,6,5,.4) 62%,transparent)}
+  #screen-battle .top{position:absolute;top:0;left:0;right:0;z-index:6;padding:26px 48px 0;background:none}
   .stage{position:relative;height:100vh;flex:none;margin:0;display:flex;justify-content:center;align-items:flex-end;gap:2vw}
   .stage .fighter{flex:0 0 45%;width:45%;height:100%;display:flex;align-items:flex-end;justify-content:center}
   .fighter{position:relative}
@@ -532,7 +531,7 @@ img{image-rendering:auto}
     <div class="tut-close" id="tutClose">知道了，开始</div>
   </div>
 
-  <svg id="tutMaskSvg" aria-hidden="true">
+  <svg id="tutMaskSvg" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <mask id="tutMask">
         <rect x="0" y="0" width="100%" height="100%" fill="#fff"/>
@@ -1072,8 +1071,8 @@ function tutCard(text, btn, cb){
   box.classList.add('on');
   box.querySelector('.tb-text').textContent = text;
   const b = box.querySelector('.tb-btn');
-  b.textContent = btn;
-  b.onclick = cb;
+  if(btn){ b.style.display = ''; b.textContent = btn; b.onclick = cb; }
+  else { b.style.display = 'none'; }
   // 有目标就贴着目标摆，没有就居中偏下
   const t = TUT.rect;
   if(t){
@@ -1136,9 +1135,7 @@ function startTut(){
   tutCard('大战在即，为了师门荣耀，选择你的装备，战胜你的敌人！', '确 认', ()=>{
     TUT.step = 1;
     tutSpot('#btnIntel');
-    tutCard('首先，我们查看敌情。', '确 认', ()=>{
-      tutHideBox();
-    });
+    tutCard('首先，我们查看敌情。', '', null);
     tutSpot('#btnIntel');
   });
 }
@@ -1148,35 +1145,27 @@ function tutOnIntel(){
   if(!TUT.on || TUT.step !== 1) return;
   TUT.step = 2;
   setTimeout(()=>{
-    tutCard('这是敌人所携带的装备。每件都带五行，同一位置，克住对手更容易打出优势。', '确 认', ()=>{
-      TUT.step = 3;
-      tutSpot('#btnPick');
-    });
+    tutCard('这是敌人所携带的装备，每件都带五行。同一位置，克住对手更容易打出优势。看完就挑装备吧。', '', null);
     tutSpot('#intel');
   }, 180);
 }
 
 /* 玩家点了「配装」 */
 function tutOnPick(){
-  if(!TUT.on || TUT.step !== 3) return;
-  TUT.step = 4;
+  if(!TUT.on || TUT.step !== 2) return;
+  TUT.step = 3;
   setTimeout(()=>{
-    tutCard('挑三件带上，记得注意生克关系。', '确 认', ()=>{
-      tutHideBox();
-    });
+    tutCard('挑三件带上，记得注意生克关系。', '', null);
   }, 220);
 }
 
 /* 玩家点了「确定」 */
 function tutOnDone(){
-  if(!TUT.on || TUT.step !== 4) return;
-  TUT.step = 5;
+  if(!TUT.on || TUT.step !== 3) return;
+  TUT.step = 4;
   setTimeout(()=>{
-    tutCard('此前看过的敌情，这里还留着，随时能对一眼。', '确 认', ()=>{
-      TUT.step = 6;
-      tutSpot('#btnFight');
-    });
-    tutSpot('#intel');
+    tutCard('此前看过的敌情还留在这里，随时能对一眼。都准备好了就开战。', '', null);
+    tutSpot('#btnFight');
   }, 200);
 }
 
