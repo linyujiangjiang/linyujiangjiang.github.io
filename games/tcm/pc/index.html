@@ -529,6 +529,38 @@
     border-left:3px solid rgba(168,48,36,.45);font-size:19px;line-height:1.75;color:#5a4a32}
   .master b{display:block;font-size:15px;letter-spacing:.22em;color:#a83024;
     margin-bottom:5px;font-weight:normal}
+  /* ===== 教程关 ===== */
+  #tutDim{transition:opacity .3s}
+  .hot.tutTarget{fill:rgba(255,215,130,.10)}
+  .hot.tutTargetPulse{
+    stroke:rgba(255,225,150,.95)!important;stroke-width:1.1!important;
+    stroke-dasharray:2.6 1.8!important;animation:tutBlink 1.5s ease-in-out infinite}
+  @keyframes tutBlink{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
+  #tutTag{position:absolute;z-index:30;pointer-events:none;display:none;
+    padding:7px 16px;background:rgba(20,14,9,.9);border:1px solid rgba(255,215,140,.85);
+    color:#ffe6b0;font-size:19px;letter-spacing:.14em;white-space:nowrap;
+    box-shadow:0 6px 18px rgba(0,0,0,.5);animation:tutTagIn .28s ease both}
+  #tutTag:after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-6px;
+    border:6px solid transparent;border-top-color:rgba(255,215,140,.85)}
+  #tutTag.up:after{top:-7px;bottom:auto;border-top-color:transparent;
+    border-bottom-color:rgba(255,215,140,.85)}
+  @keyframes tutTagIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #tutBar{position:absolute;left:50%;top:18px;transform:translateX(-50%);z-index:31;
+    display:none;padding:8px 26px;background:rgba(18,13,9,.86);
+    border:1px solid rgba(201,162,92,.6);color:#e8dcc2;font-size:19px;letter-spacing:.16em;
+    box-shadow:0 8px 22px rgba(0,0,0,.5)}
+  #tutBar b{color:#ffd890;font-weight:normal}
+  #tutBar .p{color:#8d7c62;font-size:15px;margin-left:14px;letter-spacing:.1em}
+  /* 教程里的按钮提示 / 顶栏第二行 */
+  #askbtn.tutBtn,#dxbtn.tutBtn{
+    animation:tutBtnGlow 1.4s ease-in-out infinite;
+    box-shadow:0 0 0 3px rgba(255,215,140,.55),0 0 26px rgba(255,190,90,.55)!important}
+  @keyframes tutBtnGlow{0%,100%{box-shadow:0 0 0 2px rgba(255,215,140,.3),0 0 12px rgba(255,190,90,.25)}
+    50%{box-shadow:0 0 0 3px rgba(255,225,150,.8),0 0 30px rgba(255,190,90,.6)}}
+  #tutBar .tutTip{margin-top:4px;font-size:17px;color:#ffd890;letter-spacing:.1em}
+  .opt.hint{position:relative;box-shadow:inset 0 0 0 3px rgba(168,48,36,.55);background:rgba(255,240,214,.9)}
+  .opt.hint:after{content:'师兄的意思';position:absolute;right:10px;top:8px;
+    font-size:13px;letter-spacing:.1em;color:#a83024}
 </style>
 </head>
 <body>
@@ -544,7 +576,7 @@
       <div id="scrollText">杏林</div>
     </div>
     <div id="menuFoot">杏 林 问 诊 · 四 诊 辨 证</div>
-    <div id="menuVer">v1.2 · 电脑版</div>
+    <div id="menuVer">v1.3 · 电脑版</div>
     <div id="menuList"></div>
   </div>
 
@@ -556,6 +588,14 @@
     <img id="portrait" src="../assets/portrait_liu.png" alt="">
     <img id="bg-desk" src="../assets/bg_clinic_desk.png" alt="">
     <svg id="hot" viewBox="0 0 320 180">
+      <defs>
+        <mask id="tutMask">
+          <rect width="320" height="180" fill="#fff"/>
+          <rect id="tutSpot" x="0" y="0" width="0" height="0" fill="#000"/>
+        </mask>
+      </defs>
+      <rect id="tutDim" width="320" height="180" fill="rgba(0,0,0,.66)"
+            mask="url(#tutMask)" style="display:none;pointer-events:none"/>
       <rect class="hot" data-part="neck"  x="138" y="70"  width="64" height="60"/>
       <rect class="hot" data-part="face"  x="153" y="38"  width="34" height="22"/>
       <rect class="hot" data-part="eyes"  x="156" y="50"  width="28" height="10"/>
@@ -592,6 +632,8 @@
 
   <!-- ===== 新手引导 ===== -->
   <div id="tutorial"></div>
+  <div id="tutTag"></div>
+  <div id="tutBar"></div>
 
   <!-- ===== 舌象 ===== -->
   <div id="tonguecard" class="paper">
@@ -640,7 +682,7 @@ const PARTS = ['face','eyes','mouth','neck','pulse'];   // 见 svg 里的 rect
    ★★★ 剧 本 区 ★★★   要改台词只改这一块
    --------------------------------------------------------------------------
    格式：['说话人', '台词']
-     · 说话人随便写：师父 / 徒儿 / 旁白 / 马某 / 周氏 / 柳氏 ……
+     · 说话人随便写：师父 / 徒儿 / 旁白 / 马某 / 周氏 / 和田 ……
        写「旁白」就不显示名字，当环境描写用
      · 一段话一行，玩家点一下走一句
      · 台词里的标点、省略号都照写，不用转义
@@ -675,7 +717,7 @@ const STORY_OPEN = [
 const STORY_SLOTS = {
   0: { before: [], after: [], right: [], wrong: [] },   // 马某
   1: { before: [], after: [], right: [], wrong: [] },   // 周氏
-  2: { before: [], after: [], right: [], wrong: [] }    // 柳氏
+  2: { before: [], after: [], right: [], wrong: [] }    // 和田
 };
 
 // 把师父的几句话拼成结果页里的一段
@@ -686,6 +728,126 @@ function masterLine(kind){
   const who = fillName(arr[0][0] || '师父');
   const body = arr.map(x => fillName(x[1])).join('<br>');
   return `<div class="master"><b>${who}</b>${body}</div>`;
+}
+/* ================= 教程关：师兄打样 ================= */
+const TUT = { on:false, i:0, afterFn:null, done:false };
+
+const TUT_SCRIPT = [
+  { k:'intro', say:['师兄', '来，站我边上看着。今天这一号，我先做给你看。'] },
+  { k:'face',  part:'face',  tip:'点她的脸',
+    say:['师兄', '四诊头一样是望。先看脸——气色、神情，都写在这张脸上。'],
+    after:'面色泛青。青主肝、主痛、也主寒——可她这不像是冻出来的，倒像是郁出来的。' },
+  { k:'eyes',  part:'eyes',  tip:'再看眼睛',
+    say:['师兄', '再看眼睛。'],
+    after:'目光发滞，眉心总是拧着。这叫郁郁不乐——神没病，是心里堵着。' },
+  { k:'mouth', part:'mouth', tip:'请她伸舌',
+    say:['师兄', '请她伸舌看看。'],
+    after:'舌淡红、苔薄白，舌体不胖，边上也没齿痕。脾上没什么事，湿也不重。' },
+  { k:'neck',  part:'neck',  tip:'听她的声息',
+    say:['师兄', '接着是闻——不是凑鼻子去闻，是听。'],
+    after:'你听，一声接一声地叹气。这叫「善太息」——气堵在胸口出不来，只好叹出去。' },
+  { k:'ask',   act:'ask',    tip:'点「问诊」',
+    say:['师兄', '问，拣要紧的问：哪儿胀、从什么时候起、月事怎样。'],
+    after:'她说两个月前和婆家闹了场别扭，打那儿起就这样——问出这一句，病根就找着了。' },
+  { k:'pulse', part:'pulse', tip:'手搭上脉枕',
+    say:['师兄', '最后一样，切。三指搭在腕后，寸关尺。'],
+    after:'弦。指下像按在琴弦上，绷得又直又紧——弦主肝、主气郁。这张脉比什么话都实。' },
+  { k:'dx',    act:'dx',     tip:'点「辨证」',
+    say:['师兄', '四样齐了。把心里那个影子，跟书上的证对一对。'] },
+  { k:'end',   say:['师兄', '看明白了？面色青、常叹气、脉弦——肝气郁结就是这么认的。下一号，你自己来。'] }
+];
+function startTutorial(){
+  TUT.on = true; TUT.i = 0; TUT.afterFn = null; TUT.done = false;
+  S.log = []; S.tut = true;
+  menuEl.classList.add('off');
+  gameEl.classList.add('on');
+  startCase(2, { silent:true, noTut:true });
+  // 教程里别写成「第三诊」
+  $('#t-who').innerHTML = '<span class="idx">教学</span>和田　女 · 二十四岁 · 绣娘';
+  tutShow(0);
+}
+
+function tutClear(){
+  document.querySelectorAll('.hot').forEach(r=> r.classList.remove('tutTarget','tutTargetPulse'));
+  const dim = document.getElementById('tutDim');
+  if(dim) dim.style.display = 'none';
+  const spot = document.getElementById('tutSpot');
+  if(spot){ spot.setAttribute('width','0'); spot.setAttribute('height','0'); }
+  $('#askbtn').classList.remove('tutBtn');
+  $('#dxbtn').classList.remove('tutBtn');
+  const bar = $('#tutBar'); if(bar) bar.style.display = 'none';
+}
+
+function tutSpot(part){
+  const r = document.querySelector('.hot[data-part="' + part + '"]');
+  if(!r) return;
+  const x = +r.getAttribute('x'), y = +r.getAttribute('y');
+  const w = +r.getAttribute('width'), h = +r.getAttribute('height');
+  const spot = document.getElementById('tutSpot');
+  spot.setAttribute('x', x-2); spot.setAttribute('y', y-2);
+  spot.setAttribute('width', w+4); spot.setAttribute('height', h+4);
+  document.getElementById('tutDim').style.display = '';
+  r.classList.add('tutTarget','tutTargetPulse');
+}
+
+function tutShow(i){
+  TUT.i = i;
+  const s = TUT_SCRIPT[i];
+  if(!s){ tutEnd(); return; }
+  tutClear();
+  $('#tutBar').style.display = 'block';
+  $('#tutBar').innerHTML =
+    '<b>师兄带看</b><span class="p">' + Math.min(i+1, TUT_SCRIPT.length-1) + ' / ' + (TUT_SCRIPT.length-1) + '</span>' +
+    (s.tip ? '<div class="tutTip">▸ ' + s.tip + '</div>' : '');
+  if(s.part) tutSpot(s.part);
+  if(s.act === 'ask') $('#askbtn').classList.add('tutBtn');
+  if(s.act === 'dx')  $('#dxbtn').classList.add('tutBtn');
+  const who = s.say[0], txt = s.say[1];
+  const advance = (s.part || s.act) ? null : ()=>{ pendingNext = ()=> tutShow(i+1); };
+  say(fillName(who), fillName(txt), advance);
+}
+
+/* 点了正确的部位 */
+function tutClick(part){
+  const s = TUT_SCRIPT[TUT.i];
+  if(!s || s.part !== part || TUT.done) return;
+  TUT.done = true;
+  tutClear();
+  TUT.afterFn = ()=>{
+    TUT.done = false;
+    if(s.after) say('师兄', fillName(s.after), ()=>{ pendingNext = ()=> tutShow(TUT.i+1); });
+    else pendingNext = ()=> tutShow(TUT.i+1);
+  };
+  examine(part);
+}
+
+/* 问诊问到一句之后 */
+function tutAfterAsk(){
+  const s = TUT_SCRIPT[TUT.i];
+  if(!s || s.act !== 'ask') return;
+  if(s.after) say('师兄', fillName(s.after), ()=> tutShow(TUT.i+1));
+  else tutShow(TUT.i+1);
+}
+
+/* 辨证对了之后 */
+function tutAfterJudge(){
+  const s = TUT_SCRIPT[TUT.i];
+  if(!s || s.act !== 'dx') return;
+  if(s.after) say('师兄', fillName(s.after), ()=> tutShow(TUT.i+1));
+  else tutShow(TUT.i+1);
+}
+
+function tutEnd(){
+  TUT.on = false; TUT.done = false; TUT.afterFn = null;
+  tutClear();
+  S.tut = false;
+  setTimeout(()=> afterTutorial(), 500);
+}
+
+/* 教程完了，进正式开头（师父那段对话待写，先接现有的） */
+function afterTutorial(){
+  if(PLAYER) playStory();
+  else askName(playStory);
 }
 const CASES = [
   {
@@ -911,7 +1073,7 @@ const CASES = [
   /* ============ 第三案：肝气郁结 ============ */
   {
     id:'ganyu',
-    name:'柳氏', sex:'女', age:'二十四', job:'绣娘',
+    name:'和田', sex:'女', age:'二十四', job:'绣娘',
     img:'../assets/patient_woman_liu.png',
     portrait:'../assets/portrait_liu.png',
     hot:{ face:[156,8,50,48], eyes:[169,34,30,9], mouth:[178,46,14,8], neck:[155,54,60,50] },
@@ -1178,7 +1340,9 @@ function hideTip(){ tipEl.style.display = 'none'; }
 
 $('#hot').addEventListener('click', e=>{
   const r = e.target.closest('.hot');
-  if(r) examine(r.dataset.part);
+  if(!r) return;
+  if(TUT.on){ tutClick(r.dataset.part); return; }
+  examine(r.dataset.part);
 });
 $('#hot').addEventListener('mouseover', e=>{
   const r = e.target.closest('.hot');
@@ -1280,7 +1444,7 @@ function examine(part){
     const my = tongueToken;
     setTimeout(()=>{ if(my === tongueToken) showTongue(p.tongue); }, 420);
   }
-  playLines(p.lines);
+  playLines(p.lines, ()=>{ if(TUT.on && TUT.afterFn){ const f=TUT.afterFn; TUT.afterFn=null; pendingNext = f; } });
 }
 
 function playLines(lines, done){
@@ -1312,6 +1476,7 @@ function setAsking(on){
 }
 $('#askbtn').addEventListener('click', ()=>{
   if(S.mode !== 'exam') return;
+  if(TUT.on && !(TUT_SCRIPT[TUT.i] && TUT_SCRIPT[TUT.i].act === 'ask')) return;
   const on = dlg.classList.contains('asking');
   if(on){ setAsking(false); return; }
   const c = S.cur;
@@ -1326,8 +1491,9 @@ $('#askbtn').addEventListener('click', ()=>{
       $('#tonguecard').classList.remove('show');
       const a = c.asks[i];
       a.tags.forEach(t=>addTag('问', t));   // 听到了就先记下
+      if(TUT.on && TUT_SCRIPT[TUT.i] && TUT_SCRIPT[TUT.i].act === 'ask') TUT.afterFn = ()=> tutAfterAsk();
       updateTutorial();
-      say(c.name, a.a);
+      say(c.name, a.a, ()=>{ if(TUT.on && TUT.afterFn){ const f=TUT.afterFn; TUT.afterFn=null; pendingNext = f; } });
     };
   });
   setAsking(true);
@@ -1336,6 +1502,7 @@ $('#askbtn').addEventListener('click', ()=>{
 /* ---------------- 辨证 ---------------- */
 $('#dxbtn').addEventListener('click', ()=>{
   if(S.mode !== 'exam') return;
+  if(TUT.on && !(TUT_SCRIPT[TUT.i] && TUT_SCRIPT[TUT.i].act === 'dx')){ toast('先把这几步跟师兄走完'); return; }
   const wang = ['face','eyes','mouth'].filter(k=>S.found[k]).length;
   const lack = [];
   if(wang < 2) lack.push('望');
@@ -1363,6 +1530,10 @@ function openDx(){
     <div class="actions"><button class="btn" id="m-close">先不辨，再诊诊</button></div>`;
   $('#m-close').onclick = ()=> $('#modal').classList.remove('show');
   $('#sheet').querySelectorAll('.opt').forEach(el=>{
+    // 教程里师兄会给个提示：把对的选项标出来
+    if(TUT.on && TUT_SCRIPT[TUT.i] && TUT_SCRIPT[TUT.i].act === 'dx' && el.dataset.id === c.dx.answer){
+      el.classList.add('hint');
+    }
     el.onclick = ()=> judge(el.dataset.id);
   });
 }
@@ -1397,6 +1568,7 @@ function judge(id){
     saveNow();
     $('#m-next').onclick = ()=>{
       $('#modal').classList.remove('show');
+      if(TUT.on){ tutAfterJudge(); return; }     // 教程：师兄再交代一句
       const slot0 = (typeof STORY_SLOTS !== 'undefined' && STORY_SLOTS[S.ci]) || {};
       const after = slot0.after || [];
       const next = ()=>{
@@ -1455,7 +1627,7 @@ function showEnd(){
 }
 
 /* ---------------- 开始 ---------------- */
-function startCase(i){
+function startCase(i, opt){
   S.ci = i; S.cur = CASES[i];
   S.tags = []; S.found = {}; S.asked = {}; S.mode = 'exam';
   $('#modal').classList.remove('show');
@@ -1486,9 +1658,9 @@ function startCase(i){
   document.querySelectorAll('.hot').forEach(e=>e.classList.remove('done'));
   renderTags();
   setAsking(false);
-  playLines(c.greet);
+  if(!(opt && opt.silent)) playLines(c.greet);
   setTimeout(fit, 30);
-  if(S.log.length === 0){
+  if(S.log.length === 0 && !(opt && opt.noTut)){
     showTutorial();
   }
   saveNow();
@@ -1670,11 +1842,7 @@ function hintScroll(text){
 }
 function doMenu(act){
   startBgm();
-  if(act === 'start'){
-    if(PLAYER) playStory();
-    else askName(playStory);
-    return;
-  }
+  if(act === 'start'){ startTutorial(); return; }
   else if(act === 'cont'){
     const s = loadSave();
     if(!s){ toast('还没有存下的医案'); return; }
@@ -1702,6 +1870,7 @@ function backToMenu(){
   $('#tonguecard').classList.remove('show');
   hintScroll(null);
   clearArmed();
+  if(typeof TUT !== 'undefined'){ TUT.on = false; TUT.afterFn = null; tutClear(); }
   const tb = document.getElementById('tutorial');
   if(tb) tb.classList.remove('on');
   tutOn = false;
