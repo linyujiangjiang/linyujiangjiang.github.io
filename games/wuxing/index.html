@@ -11,9 +11,9 @@
   --glass2:rgba(34,28,21,.78);
   --line:rgba(232,196,124,.18);
   --line2:rgba(232,196,124,.42);
-  --txt:#ecdfc6;
+  --txt:#f3e9d6;
   --dim:#8d7f6b;
-  --gold:#e8c47c;
+  --gold:#f2d79a;
   --gold2:#f6dca6;
   --cinnabar:#c0432f;
   --m: #4abe78; --h: #e24e3e; --t: #e2b240; --j: #d6e2e8; --s: #9fb0dd;
@@ -66,7 +66,7 @@ img{image-rendering:auto}
 .btn{
   position:relative;padding:15px 0;font-size:15px;font-weight:600;letter-spacing:6px;
   font-family:inherit;text-align:center;cursor:pointer;border-radius:6px;overflow:hidden;
-  background:linear-gradient(180deg,rgba(70,51,31,.92),rgba(36,26,16,.96));
+  background:linear-gradient(180deg,rgba(104,78,48,.92),rgba(52,38,23,.96));
   color:var(--gold2);border:1px solid var(--line2);
   box-shadow:0 0 0 1px rgba(0,0,0,.6),0 8px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,170,.16);
   transition:.18s;
@@ -119,8 +119,7 @@ img{image-rendering:auto}
   gap:0;min-height:0;margin:6px 0 0}
 .fighter{position:relative;width:49%;height:100%;display:flex;align-items:flex-end;justify-content:center}
 .fighter img{width:100%;height:100%;object-fit:contain;object-position:bottom;
-  transform:scale(1.46);transform-origin:bottom center;
-  mix-blend-mode:screen;filter:brightness(1.06) contrast(1.04)}
+  filter:drop-shadow(0 12px 30px rgba(0,0,0,.8))}
 .stage .vs{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:2;
   font-family:"STKaiti","KaiTi",serif;font-size:20px;color:var(--gold2);letter-spacing:2px;opacity:.72;
   text-shadow:0 0 22px rgba(232,196,124,.5)}
@@ -128,7 +127,7 @@ img{image-rendering:auto}
   background:linear-gradient(transparent,rgba(8,6,5,.96))}
 .battle-foot{position:relative;z-index:3;display:flex;flex-direction:column;gap:8px;margin-top:-14px}
 .kit{display:flex;gap:5px;justify-content:center}
-.ks{width:34px;height:38px;border-radius:4px;background:rgba(12,10,8,.8);
+.ks{width:34px;height:38px;border-radius:4px;background:rgba(40,33,25,.72);
   border:1px solid rgba(232,196,124,.18);display:flex;align-items:center;justify-content:center;position:relative}
 .ks img{width:24px;height:24px;object-fit:contain;border:0;box-shadow:none}
 .ks i{position:absolute;right:-3px;top:-5px;font-size:8px;font-style:normal;background:#3a2a18;color:#ffb35c;
@@ -140,11 +139,38 @@ img{image-rendering:auto}
   box-shadow:inset 0 1px 0 rgba(255,225,170,.06)}
 .btn-sm:active{transform:translateY(1px)}
 #btnFight{padding:15px 0;font-size:17px;font-weight:600;letter-spacing:8px;font-family:inherit;border-radius:8px;cursor:pointer;
-  background:linear-gradient(180deg,#5a3f26,#2c1f13);color:#f8e0ac;border:1px solid var(--line2);
+  background:linear-gradient(180deg,#7a5632,#3a2a19);color:#ffe9bd;border:1px solid var(--line2);
   box-shadow:0 0 0 1px rgba(0,0,0,.65),0 8px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,170,.18)}
 #btnFight:hover:not(:disabled){box-shadow:0 0 30px rgba(232,196,124,.26),inset 0 1px 0 rgba(255,225,170,.26)}
 #btnFight:disabled{background:rgba(24,20,15,.7);color:#5e554a;border-color:rgba(232,196,124,.08);box-shadow:none;cursor:default}
 #btnFight:active:not(:disabled){transform:translateY(1px)}
+
+/* ---------- 配装浮层 ---------- */
+.overlay{position:fixed;inset:0;z-index:60;background:rgba(6,5,4,.76);backdrop-filter:blur(7px);
+  display:none;align-items:center;justify-content:center;padding:4vh 4vw}
+.overlay.show{display:flex}
+.ov-sheet .opt{background:linear-gradient(180deg,rgba(78,64,47,.94),rgba(44,35,26,.97))}
+.ov-sheet{width:100%;max-width:1240px;max-height:92vh;display:flex;flex-direction:column;gap:16px;
+  background:linear-gradient(180deg,rgba(60,50,37,.97),rgba(30,24,17,.99));
+  border:1px solid rgba(232,196,124,.28);border-radius:18px;padding:28px 32px;
+  box-shadow:0 34px 90px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,225,170,.08);
+  animation:ovIn .18s ease-out}
+@keyframes ovIn{from{opacity:0;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+.ov-head{display:flex;align-items:center;gap:12px}
+.ov-head h2{font-family:"STKaiti","KaiTi",serif;font-size:26px;letter-spacing:12px;margin:0;color:#f4e6c6;font-weight:400}
+.ov-head .sp{flex:1}
+.ov-head .hintbtn{font-size:13px;padding:7px 16px;border-radius:10px}
+.ov-foot{display:flex;align-items:center;gap:24px;padding-top:4px}
+.ov-foot .hint{flex:1;text-align:left;margin:0;font-size:13px;letter-spacing:2px}
+.ov-foot #btnDone{width:300px;flex:none}
+@media (max-width: 900px){
+  .overlay{padding:0}
+  .ov-sheet{max-width:none;max-height:100vh;height:100vh;border-radius:0;padding:16px 14px;gap:12px}
+  .ov-head h2{font-size:20px;letter-spacing:6px}
+  .ov-foot{flex-direction:column;gap:10px}
+  .ov-foot .hint{text-align:center}
+  .ov-foot #btnDone{width:100%}
+}
 
 /* ---------- 五行栏（手牌） ---------- */
 .hand{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
@@ -154,7 +180,7 @@ img{image-rendering:auto}
 .hand .opts{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .opt{position:relative;border-radius:8px;padding:6px 0 5px;display:flex;flex-direction:column;
   align-items:center;gap:4px;cursor:pointer;transition:.15s;
-  background:linear-gradient(180deg,rgba(38,31,23,.9),rgba(18,15,11,.96));
+  background:linear-gradient(180deg,rgba(62,51,38,.92),rgba(34,27,20,.96));
   border:1px solid rgba(232,196,124,.1);
   box-shadow:inset 0 1px 0 rgba(255,225,170,.05),0 3px 10px rgba(0,0,0,.4)}
 .opt:hover{border-color:rgba(232,196,124,.35);transform:translateY(-1px)}
@@ -172,7 +198,7 @@ img{image-rendering:auto}
 .dim .opt .onm{color:#7a7266 !important}
 
 /* ---------- 敌方情报 ---------- */
-.intel{display:flex;flex-direction:column;gap:2px;background:rgba(14,11,9,.55);
+.intel{display:flex;flex-direction:column;gap:2px;background:rgba(40,33,25,.62);
   border:1px solid rgba(232,196,124,.1);border-radius:10px;padding:11px 13px;margin-bottom:10px;
   font-size:11px;color:#a09578;line-height:1.75;backdrop-filter:blur(2px)}
 .intel b{color:var(--gold2);font-weight:600}
@@ -182,7 +208,7 @@ img{image-rendering:auto}
 .dock{margin-top:auto;padding-top:14px;display:flex;flex-direction:column;gap:9px}
 .hint{font-size:12px;color:#9b8d78;text-align:center;min-height:18px;letter-spacing:2px}
 #btnDone{padding:15px 0;font-size:17px;font-weight:600;letter-spacing:8px;font-family:inherit;border-radius:8px;cursor:pointer;
-  background:linear-gradient(180deg,#5a3f26,#2c1f13);color:#f8e0ac;border:1px solid var(--line2);
+  background:linear-gradient(180deg,#7a5632,#3a2a19);color:#ffe9bd;border:1px solid var(--line2);
   box-shadow:0 0 0 1px rgba(0,0,0,.65),0 8px 26px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,225,170,.18);
   transition:.18s}
 #btnDone:hover:not(:disabled){box-shadow:0 0 30px rgba(232,196,124,.26),inset 0 1px 0 rgba(255,225,170,.26)}
@@ -197,7 +223,7 @@ img{image-rendering:auto}
 .pv-row{display:grid;grid-template-columns:32px repeat(5,1fr);gap:5px;align-items:center}
 .pv-row.pv-hd span{font-size:10px;color:#8a7d6b;text-align:center;padding-bottom:4px;border-bottom:1px solid rgba(232,196,124,.12)}
 .pv-wx{font-size:13px;font-weight:700;text-align:center}
-.pv-c{background:linear-gradient(180deg,rgba(38,31,23,.9),rgba(18,15,11,.96));border:1px solid rgba(232,196,124,.1);
+.pv-c{background:linear-gradient(180deg,rgba(62,51,38,.92),rgba(34,27,20,.96));border:1px solid rgba(232,196,124,.1);
   border-radius:8px;padding:12px 0;text-align:center;font-size:16px;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,225,170,.05)}
 .pv-note{text-align:center;font-size:11px;color:#6b6154;letter-spacing:2px;margin-bottom:18px}
 
@@ -291,8 +317,9 @@ img{image-rendering:auto}
   .stage{position:relative;height:100vh;flex:none;margin:0;display:flex;justify-content:center;align-items:flex-end;gap:2vw}
   .stage .fighter{flex:0 0 45%;width:45%;height:100%;display:flex;align-items:flex-end;justify-content:center}
   .fighter{position:relative}
-  .fighter img{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
-    height:88vh;width:auto;max-width:none;object-fit:contain}
+  .fighter img{position:absolute;bottom:-1vh;left:50%;transform:translateX(-50%);
+    height:99vh;width:auto;max-width:none;object-fit:contain;
+    filter:drop-shadow(0 14px 34px rgba(0,0,0,.85))}
   .stage::after{display:none}
   .stage .vs{font-size:34px;top:41%;opacity:.5}
   .battle-foot{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:52px 48px 28px;
@@ -417,17 +444,19 @@ img{image-rendering:auto}
     </div>
   </div>
 
-  <!-- 配装 -->
-  <div class="screen" id="screen-pick">
-    <div class="top">
-      <h2>配 装</h2>
-      <div class="sp"></div>
-      <button class="hintbtn" id="btnBack">返回</button>
-    </div>
-    <div class="hand" id="hand"></div>
-    <div class="dock">
-      <div class="hint" id="hint">五条栏各挑一件</div>
-      <button id="btnDone">确 定</button>
+  <!-- 配装（浮层，不跳页） -->
+  <div class="overlay" id="pickOverlay">
+    <div class="ov-sheet">
+      <div class="ov-head">
+        <h2>配 装</h2>
+        <div class="sp"></div>
+        <button class="hintbtn" id="btnBack">关 闭</button>
+      </div>
+      <div class="hand" id="hand"></div>
+      <div class="ov-foot">
+        <div class="hint" id="hint">五条栏各挑一件</div>
+        <button id="btnDone">确 定</button>
+      </div>
     </div>
   </div>
 
@@ -928,9 +957,9 @@ document.getElementById('btnHelp').onclick = ()=> go('help');
 document.getElementById('btnHelpBack').onclick = ()=> go('home');
 document.getElementById('btnReplay').onclick = ()=> startLevel(0);
 document.getElementById('btnClean').onclick = ()=> go('home');
-document.getElementById('btnPick').onclick = ()=>{ go('pick'); renderHand(); };
-document.getElementById('btnBack').onclick = ()=>{ go('battle'); renderBattle(); };
-document.getElementById('btnDone').onclick = ()=>{ go('battle'); renderBattle(); };
+document.getElementById('btnPick').onclick = ()=>{ document.getElementById('pickOverlay').classList.add('show'); renderHand(); };
+document.getElementById('btnBack').onclick = ()=>{ document.getElementById('pickOverlay').classList.remove('show'); };
+document.getElementById('btnDone').onclick = ()=>{ document.getElementById('pickOverlay').classList.remove('show'); renderBattle(); };
 document.getElementById('btnFight').onclick = ()=>{
   if(S.mine.filter(Boolean).length === 5) settle();
 };
