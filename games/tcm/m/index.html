@@ -524,6 +524,11 @@
     border:2px solid #b8a075;outline:none;transition:border-color .14s, background .14s}
   .namewrap input:focus{border-color:#a83024;background:#fffdf6}
   .namewrap input::placeholder{color:#b3a289;letter-spacing:.16em;font-size:20px}
+  /* 师父点评：结果页最下面那一段 */
+  .master{margin-top:16px;padding:12px 16px;background:rgba(168,48,36,.055);
+    border-left:3px solid rgba(168,48,36,.45);font-size:19px;line-height:1.75;color:#5a4a32}
+  .master b{display:block;font-size:15px;letter-spacing:.22em;color:#a83024;
+    margin-bottom:5px;font-weight:normal}
 </style>
 </head>
 <body>
@@ -662,12 +667,26 @@ const STORY_OPEN = [
   ['徒儿', '……记下了。']
 ];
 
-// ── 后面每诊完一个，师父说一句（可以先留空） ──────────────
-const STORY_AFTER = {
-  0: [],   // 马某诊完
-  1: [],   // 周氏诊完
-  2: []    // 柳氏诊完
+// ── 师父的话：四个落点，每个都是台词数组（写法和上面一样）──
+//   before  : 病人进门之前（先留着，还没接）
+//   after   : 这一诊结束、点「下一位病人」的时候
+//   right   : 辨证对了，出现在结果页最下面
+//   wrong   : 辨证错了，出现在结果页最下面
+const STORY_SLOTS = {
+  0: { before: [], after: [], right: [], wrong: [] },   // 马某
+  1: { before: [], after: [], right: [], wrong: [] },   // 周氏
+  2: { before: [], after: [], right: [], wrong: [] }    // 柳氏
 };
+
+// 把师父的几句话拼成结果页里的一段
+function masterLine(kind){
+  const slot = (typeof STORY_SLOTS !== 'undefined') && STORY_SLOTS[S.ci];
+  const arr = slot && slot[kind];
+  if(!arr || !arr.length) return '';
+  const who = fillName(arr[0][0] || '师父');
+  const body = arr.map(x => fillName(x[1])).join('<br>');
+  return `<div class="master"><b>${who}</b>${body}</div>`;
+}
 const CASES = [
   {
     id:'fenghan',
@@ -1373,6 +1392,7 @@ function judge(id){
         <div><b>治法</b>${r.treat}</div>
         <div><b>方药</b>${r.formula}</div>
       </div>
+      ${masterLine('right')}
       <div class="actions">
         <button class="btn primary" id="m-next">下一位病人</button>
       </div>`;
@@ -1382,7 +1402,8 @@ function judge(id){
     saveNow();
     $('#m-next').onclick = ()=>{
       $('#modal').classList.remove('show');
-      const after = (typeof STORY_AFTER !== 'undefined' && STORY_AFTER[S.ci]) || [];
+      const slot0 = (typeof STORY_SLOTS !== 'undefined' && STORY_SLOTS[S.ci]) || {};
+      const after = slot0.after || [];
       const next = ()=>{
         if(S.log.length >= CASES.length) showEnd();
         else showPicker();
@@ -1397,6 +1418,7 @@ function judge(id){
       <div class="result" style="color:#8a7758;margin-top:18px">
         再回过头看：恶寒与发热孰重、有汗无汗、脉之浮紧浮缓，这三处最要紧。
       </div>
+      ${masterLine('wrong')}
       <div class="actions">
         <button class="btn" id="m-again">退回去再看</button>
         <button class="btn primary" id="m-back">重新辨证</button>
