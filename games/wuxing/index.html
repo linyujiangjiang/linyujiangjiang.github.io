@@ -285,18 +285,25 @@ img{image-rendering:auto}
   .top .lv{font-size:12px;padding:3px 13px}
   .top .hintbtn{font-size:12px;padding:6px 14px}
 
-  #screen-battle{padding:26px 44px 30px}
-  .stage{flex:1;min-height:calc(100vh - 330px);margin-top:6px;justify-content:center;gap:2vw}
-  .stage .fighter{width:42%;height:100%}
-  .fighter img{width:100%;height:100%;object-fit:contain;transform:scale(1.55);object-position:bottom}
-  .stage .vs{font-size:34px;top:42%;opacity:.6}
-  .battle-foot{max-width:1180px;margin:0 auto;width:100%;padding-top:14px}
-  .intel{display:grid;grid-template-columns:1fr 1fr;gap:2px 26px;padding:11px 20px;font-size:12px}
+  #screen-battle{position:relative;padding:0;overflow:hidden;display:flex;flex-direction:column;height:100vh}
+  #screen-battle .top{position:absolute;top:0;left:0;right:0;z-index:6;padding:26px 48px 70px;
+    background:linear-gradient(rgba(8,6,5,.85),rgba(8,6,5,.4) 62%,transparent)}
+  .stage{position:relative;height:100vh;flex:none;margin:0;display:flex;justify-content:center;align-items:flex-end;gap:2vw}
+  .stage .fighter{flex:0 0 45%;width:45%;height:100%;display:flex;align-items:flex-end;justify-content:center}
+  .fighter{position:relative}
+  .fighter img{position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+    height:88vh;width:auto;max-width:none;object-fit:contain}
+  .stage::after{display:none}
+  .stage .vs{font-size:34px;top:41%;opacity:.5}
+  .battle-foot{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:52px 48px 28px;
+    max-width:none;margin:0;background:linear-gradient(transparent,rgba(8,6,5,.9) 42%,rgba(8,6,5,.98));
+    display:flex;flex-direction:column;gap:12px}
+  .battle-foot .intel{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px;padding:12px 22px;font-size:12px}
   .intel .ih{grid-column:1/-1}
-  .kit{gap:9px}
-  .ks{width:48px;height:52px}
-  .ks img{width:34px;height:34px}
-  .act{grid-template-columns:170px 1fr;gap:16px}
+  .kit{gap:10px}
+  .ks{width:50px;height:54px}
+  .ks img{width:36px;height:36px}
+  .act{grid-template-columns:190px 1fr;gap:18px}
   .btn-sm{padding:19px 0;font-size:15px;letter-spacing:7px}
   #btnFight{padding:19px 0;font-size:19px;letter-spacing:11px}
 
