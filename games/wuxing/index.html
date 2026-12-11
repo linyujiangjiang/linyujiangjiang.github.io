@@ -529,11 +529,11 @@ const WUXING = {};
 BAR_POOL.forEach(b=>{ b.chars.forEach((c,i)=>{ WUXING[c] = WX[i]; }); });
 
 const LEVELS = [
-  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, bars:['色','味','音','声','志']},
-  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, bars:['化','气','方','季','脏']},
-  {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, bars:['腑','窍','形','变','色']},
-  {title:'四关 · 玄', who:'玄', diff:1, mode:'mix',    hintMode:1, bars:['味','音','声','脏','化']},
-  {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, bars:['色','味','音','声','志']},
+  {title:'一关 · 黄', who:'黄', diff:0, mode:'random', hintMode:0, stage:'battle',  bars:['色','味','音','声','志']},
+  {title:'二关 · 赤', who:'赤', diff:0, mode:'random', hintMode:0, stage:'support', bars:['化','气','方','季','脏']},
+  {title:'三关 · 白', who:'白', diff:1, mode:'mix',    hintMode:1, stage:'battle',  bars:['腑','窍','形','变','色']},
+  {title:'四关 · 玄', who:'玄', diff:1, mode:'mix',    hintMode:1, stage:'support', bars:['味','音','声','脏','化']},
+  {title:'五关 · 青', who:'青', diff:2, mode:'smart',  hintMode:2, stage:'battle',  bars:['色','味','音','声','志']},
 ];
 
 /* ================= 状态 ================= */
@@ -661,7 +661,7 @@ function startLevel(i){
   const L = S.practice ? S.tmpLevel : LEVELS[i];
   S.diff = L.diff;
   S.bars = L.bars.map(k=>BAR_MAP[k]);
-  document.getElementById('lvTag').textContent = L.title;
+  document.getElementById('lvTag').textContent = L.title + (L.stage === 'support' ? ' · 生' : ' · 克');
   document.getElementById('enImg').src = fighterImg(L.who);
   document.getElementById('btnHint').textContent = ['开蒙','温习','炉火'][S.diff];
   document.getElementById('btnHint').className = 'hintbtn ' + (S.diff>0?'on':'');
@@ -690,7 +690,7 @@ function fighterImg(who){
 
 function renderBattle(){
   const L = S.practice ? S.tmpLevel : LEVELS[S.level];
-  document.getElementById('lvTag').textContent = L.title;
+  document.getElementById('lvTag').textContent = L.title + (L.stage === 'support' ? ' · 生' : ' · 克');
   document.getElementById('enImg').src = fighterImg(L.who);
   document.getElementById('meImg').src = fighterImg('青');
 
@@ -699,10 +699,10 @@ function renderBattle(){
   if(rel >= 0){
     const kb = S.bars[rel], ke = S.enemy[rel];
     let html = '<div class="ih">敌 阵 · 一 明 四 暗</div>';
-    html += '<div>明牌 <b>' + nameHtml(ke.char, ke.wx) + kb.suf + '</b>（' + (ke.kind==='zhan'?'战':'辅') + '）</div>';
+    html += '<div>明牌 <b>' + nameHtml(ke.char, ke.wx) + kb.suf + '</b></div>';
     S.bars.forEach((b,i)=>{
       if(i === rel) return;
-      html += '<div>' + b.name + ' · ' + S.enemy[i].hint + '（' + (S.enemy[i].kind==='zhan'?'战':'辅') + '）</div>';
+      html += '<div>' + b.name + ' · ' + S.enemy[i].hint + '</div>';
     });
     intel.innerHTML = html;
     const i2 = document.getElementById('intel2');
@@ -713,7 +713,7 @@ function renderBattle(){
   kit.innerHTML = S.mine.map((s,i)=>{
     const b = S.bars[i];
     if(!s) return '<span class="ks empty">?</span>';
-    return '<span class="ks" style="--c:' + COLOR[s.wx] + '"><img src="art/gen/icon-' + b.shape + '-' + s.wx + '.png"><i>' + (s.kind==='zhan'?'战':'辅') + '</i></span>';
+    return '<span class="ks" style="--c:' + COLOR[s.wx] + '"><img src="art/gen/icon-' + b.shape + '-' + s.wx + '.png"></span>';
   }).join('');
 
   const n = S.mine.filter(Boolean).length;
@@ -734,7 +734,7 @@ function renderHand(){
         return '<div class="opt ' + (on?'on':'') + '" data-bi="' + bi + '" data-char="' + c + '" style="--c:' + COLOR[wx] + '">' +
           '<img src="art/gen/icon-' + bar.shape + '-' + wx + '.png" alt="">' +
           '<span class="onm">' + nameHtml(c,wx) + bar.suf + '</span>' +
-          (on ? '<b class="fl ' + (sel.kind==='fu'?'f':'') + '">' + (sel.kind==='zhan'?'战':'辅') + '</b>' : '') +
+
           '</div>';
       }).join('') + '</div></div>';
   }).join('');
@@ -749,9 +749,9 @@ function pickSlot(bi, ch){
   if(S.phase !== 'pick') return;
   const cur = S.mine[bi];
   if(cur && cur.char === ch){
-    cur.kind = cur.kind==='zhan' ? 'fu' : 'zhan';
+    S.mine[bi] = null;
   } else {
-    S.mine[bi] = {char:ch, wx:WUXING[ch], kind:'zhan'};
+    S.mine[bi] = {char:ch, wx:WUXING[ch]};
   }
   sfx('pick');
   renderHand();
@@ -806,9 +806,7 @@ function aiPick(){
     let ch, wx;
     if(bi === revealIdx){ ch = knownChar; wx = knownWx; }
     else { wx = rest[k++]; ch = S.bars[bi].chars[WX.indexOf(wx)]; }
-    let kind = 'zhan';
-    if(L.mode!=='random' && Math.random()<0.45) kind = 'fu';
-    items.push({char:ch, wx, kind, reveal: bi===revealIdx, hint:''});
+    items.push({char:ch, wx, reveal: bi===revealIdx, hint:''});
   }
 
   items.forEach(it=>{
@@ -820,9 +818,12 @@ function aiPick(){
 
 /* ================= 结算 ================= */
 function judge(me, it){
-  if(me.kind==='fu' && it.kind==='fu') return 'draw';
-  if(me.kind==='fu' && it.kind==='zhan') return 'lose';
-  if(me.kind==='zhan' && it.kind==='fu') return 'win';
+  const L = S.practice ? S.tmpLevel : LEVELS[S.level];
+  if(L.stage === 'support'){
+    if(SHENG[me.wx] === it.wx) return 'win';
+    if(SHENG[it.wx] === me.wx) return 'lose';
+    return 'draw';
+  }
   if(KE[me.wx] === it.wx) return 'win';
   if(KE[it.wx] === me.wx) return 'lose';
   return 'draw';
@@ -843,7 +844,6 @@ function settle(){
     let hit = -1;
     rows.forEach((h,j)=>{
       if(hit>=0 || j===rows.indexOf(r) || used[j]) return;
-      if(h.me.kind!=='fu') return;
       if(SHENG[h.me.wx] === r.me.wx){ hit = j; }
     });
     if(hit >= 0){
@@ -895,14 +895,14 @@ function renderResult(){
       <div class="rc">
         <img src="art/gen/icon-${b.shape}-${r.me.wx}.png" alt="">
         <span class="n">${nameHtml(r.me.char,r.me.wx)}${b.suf}</span>
-        <span class="t">${r.me.kind==='zhan'?'战':'辅'}</span>
+
         ${r.save?`<span class="save" title="${r.save}${WUXING[r.save]}生${r.me.wx}">←${r.save}救</span>`:''}
       </div>
       <div class="vs">对</div>
       <div class="rc">
         <img src="art/gen/icon-${b.shape}-${r.it.wx}.png" alt="">
         <span class="n">${nameHtml(r.it.char,r.it.wx)}${b.suf}</span>
-        <span class="t">${r.it.kind==='zhan'?'战':'辅'}</span>
+
       </div>
       <div class="badge">${r.res==='win'?'胜':r.res==='lose'?'负':'和'}</div>`;
     list.appendChild(row);
@@ -917,9 +917,7 @@ function renderResult(){
     const ex = lost[0];
     let reason = '';
     if(ex){
-      if(ex.me.kind === 'fu'){
-        reason = `你这栏出的 <b>${ex.me.char}</b> 是辅，对面出的是战——辅碰上战，白送一栏。`;
-      } else {
+      {
         reason = `<b>${ex.it.char}</b>（${ex.it.wx}）克你的 ${ex.me.char}（${ex.me.wx}）—— ${ex.it.wx}克${ex.me.wx}。`;
       }
     }
